@@ -175,3 +175,68 @@ def test_manifestless_v02_checkpoint_is_labeled_legacy_unchecksummed(
 
     assert validated.integrity == "legacy_unchecksummed"
     assert validated.state.global_step == 2
+
+
+def test_nested_optimizer_quant_state_tensors_roundtrip_without_pickle(
+    tmp_path: Path,
+) -> None:
+    """bitsandbytes >= 0.50 wraps 8-bit quantization tensors in a nested dict."""
+    import torch
+
+    from miniverl.training.checkpoint import (
+        CheckpointState,
+        load_checkpoint,
+        save_checkpoint,
+    )
+    from miniverl.utils.seeding import capture_rng
+
+    class _NestedQuantOptimizer:
+        def __init__(self) -> None:
+            self.loaded: dict | None = None
+
+        def state_dict(self) -> dict:
+            return {
+                "state": {
+                    0: {
+                        "step": 2,
+                        "state1": torch.tensor([1, 2, 3], dtype=torch.uint8),
+                        "_bnb_quant_state": {
+                            "qmap1": torch.linspace(-1.0, 1.0, 4, dtype=torch.float32),
+                            "absmax1": torch.tensor([0.5], dtype=torch.float32),
+                            "nested_flag": True,
+                        },
+                    }
+                },
+                "param_groups": [{"lr": 1e-4, "betas": (0.9, 0.999), "params": [0]}],
+            }
+
+        def load_state_dict(self, payload: dict) -> None:
+            self.loaded = payload
+
+    class _DummyBackend:
+        def __init__(self) -> None:
+            self.restored: dict | None = None
+
+        def load_trainable_state_dict(self, payload: dict) -> None:
+            self.restored = payload
+
+    opt_save = _NestedQuantOptimizer()
+    ckpt_dir = tmp_path / "bnb-nested"
+    save_checkpoint(
+        ckpt_dir,
+        trainable_state={"lora.weight": torch.ones((2, 2), dtype=torch.float32)},
+        optimizer=opt_save,
+        state=CheckpointState(global_step=2),
+        rng=capture_rng(),
+    )
+
+    opt_load = _NestedQuantOptimizer()
+    backend = _DummyBackend()
+    load_checkpoint(ckpt_dir, backend=backend, optimizer=opt_load, device="cpu")
+    assert opt_load.loaded is not None
+    quant = opt_load.loaded["state"][0]["_bnb_quant_state"]
+    assert isinstance(quant["qmap1"], torch.Tensor)
+    assert isinstance(quant["absmax1"], torch.Tensor)
+    assert torch.equal(quant["qmap1"], torch.linspace(-1.0, 1.0, 4, dtype=torch.float32))
+    assert torch.equal(quant["absmax1"], torch.tensor([0.5], dtype=torch.float32))
+    assert quant["nested_flag"] is True

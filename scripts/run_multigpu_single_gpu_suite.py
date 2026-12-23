@@ -277,6 +277,12 @@ def _run_hydra_rl_case(
     rl_updates = [m for m in metrics if m.get("phase") == "rl"]
     critic_updates = [m for m in metrics if m.get("phase") == "critic"]
     gen_tokens = sum(int((m.get("rollouts") or {}).get("generated_tokens") or 0) for m in metrics)
+    mem_rows = [m.get("memory") or {} for m in metrics if m.get("memory")]
+    peak_alloc = max(
+        (float(r.get("peak_allocated_gib") or 0.0) for r in mem_rows),
+        default=0.0,
+    )
+    peak_res = float(summary["memory"]["peak_reserved_gib"])
 
     # Clean up large checkpoint files after hashing so Colab disk stays spacious.
     shutil.rmtree(root, ignore_errors=True)
@@ -299,8 +305,8 @@ def _run_hydra_rl_case(
         "actor_updates": resumed_summary["updates"]["actor_records"],
         "critic_updates": resumed_summary["updates"]["critic_records"],
         "generated_tokens": gen_tokens,
-        "peak_allocated_gib": round(float(summary["memory"]["peak_allocated_gib"]), 4),
-        "peak_reserved_gib": round(float(summary["memory"]["peak_reserved_gib"]), 4),
+        "peak_allocated_gib": round(peak_alloc, 4),
+        "peak_reserved_gib": round(peak_res, 4),
         "oom_retries": int((manifest.get("memory_plan") or {}).get("oom_retries_used") or 0),
         "memory_strategy": (manifest.get("memory_plan") or {}).get("strategy"),
         "train_seconds": round(train_seconds, 2),

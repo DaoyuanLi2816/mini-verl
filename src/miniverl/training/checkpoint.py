@@ -173,10 +173,25 @@ class ValidatedCheckpoint:
     manifest: dict[str, Any] | None = None
 
 
+def _contains_tensor(value: Any) -> bool:
+    import torch
+
+    if isinstance(value, torch.Tensor):
+        return True
+    if isinstance(value, dict):
+        return any(_contains_tensor(item) for item in value.values())
+    return False
+
+
 def _split_optimizer_state(
     optimizer: Any,
 ) -> tuple[dict[str, Any], list[dict[str, Any]], dict[str, Any], list[str]]:
-    """Separate an optimizer state dict into tensors, groups and scalars."""
+    """Separate an optimizer state dict into tensors, groups and scalars.
+
+    Handles both flat PyTorch optimizer state entries and nested dicts holding
+    tensors (such as bitsandbytes >= 0.50 FSDP-wrapped 8-bit quantization state)
+    so every tensor round-trips cleanly through safetensors without pickle.
+    """
     import torch
 
     if optimizer is None:
@@ -185,14 +200,21 @@ def _split_optimizer_state(
     tensors: dict[str, Any] = {}
     scalars: dict[str, Any] = {}
     keys: list[str] = []
+
+    def _extract(prefix: str, value: Any) -> None:
+        if isinstance(value, torch.Tensor):
+            keys.append(prefix)
+            tensors[prefix] = value.detach().to("cpu").contiguous()
+        elif isinstance(value, dict) and value and _contains_tensor(value):
+            for subname, subvalue in value.items():
+                _extract(f"{prefix}|{subname}", subvalue)
+        else:
+            keys.append(prefix)
+            scalars[prefix] = value
+
     for param_id, entry in state.get("state", {}).items():
         for name, value in entry.items():
-            key = f"{param_id}|{name}"
-            keys.append(key)
-            if isinstance(value, torch.Tensor):
-                tensors[key] = value.detach().to("cpu").contiguous()
-            else:
-                scalars[key] = value
+            _extract(f"{param_id}|{name}", value)
     groups = [dict(group) for group in state.get("param_groups", [])]
     return tensors, groups, scalars, keys
 
@@ -209,13 +231,16 @@ def _rebuild_optimizer_state(
             group["betas"] = tuple(group["betas"])
     state: dict[int, dict[str, Any]] = {}
     for key in keys:
-        param_id_text, name = key.split("|", 1)
-        param_id = int(param_id_text)
-        entry = state.setdefault(param_id, {})
+        parts = key.split("|")
+        param_id = int(parts[0])
+        cursor = state.setdefault(param_id, {})
+        for part in parts[1:-1]:
+            cursor = cursor.setdefault(part, {})
+        leaf = parts[-1]
         if key in tensors:
-            entry[name] = tensors[key]
+            cursor[leaf] = tensors[key]
         elif key in scalars:
-            entry[name] = scalars[key]
+            cursor[leaf] = scalars[key]
         else:
             raise CheckpointError(f"optimizer state key {key!r} is missing from the checkpoint")
     return {"state": state, "param_groups": groups}
