@@ -1134,3 +1134,52 @@ def test_doctor_verdicts_derive_from_the_capabilities() -> None:
     assert DoctorReport("0.1.0", checks=checks).can_run_core is False
     ok_checks = [Check("dependency:yaml", "ok", "6.0"), Check("output directory", "fail", "x")]
     assert DoctorReport("0.1.0", checks=ok_checks).can_run_core is True
+
+
+@pytest.mark.parametrize(
+    ("gpu_name", "vram_gib", "major", "minor", "native_bf16", "expected_snippet"),
+    [
+        ("Tesla T4", 14.56, 7, 5, False, "single-GPU class"),
+        ("NVIDIA L4", 22.03, 8, 9, True, "workstation/cloud class"),
+        ("NVIDIA A100-SXM4-40GB", 39.49, 8, 0, True, "datacenter class"),
+        ("NVIDIA GeForce RTX 3060", 12.0, 8, 6, True, "only 12.0 GiB visible"),
+    ],
+)
+def test_doctor_classifies_single_gpu_tiers_and_native_bf16(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    gpu_name: str,
+    vram_gib: float,
+    major: int,
+    minor: int,
+    native_bf16: bool,
+    expected_snippet: str,
+) -> None:
+    torch = pytest.importorskip("torch")
+    from miniverl.doctor import run_doctor
+
+    props = type(
+        "FakeProps",
+        (),
+        {
+            "name": gpu_name,
+            "total_memory": int(vram_gib * (1024**3)),
+            "major": major,
+            "minor": minor,
+        },
+    )()
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+    monkeypatch.setattr(torch.cuda, "current_device", lambda: 0)
+    monkeypatch.setattr(torch.cuda, "device_count", lambda: 1)
+    monkeypatch.setattr(torch.cuda, "get_device_properties", lambda _idx: props)
+    monkeypatch.setattr(
+        torch.cuda,
+        "is_bf16_supported",
+        lambda including_emulation=True: True if including_emulation else native_bf16,
+    )
+
+    report = run_doctor(tmp_path / "runs")
+    checks = {check.name: check for check in report.checks}
+    assert report.capabilities["bf16_supported"] is native_bf16
+    assert checks["bf16"].status == ("ok" if native_bf16 else "warn")
+    assert expected_snippet in checks["single-gpu vram"].detail

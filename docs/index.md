@@ -1,8 +1,9 @@
 # miniVERL
 
-**verl for a single consumer GPU.**
+**verl for a single GPU.**
 
-Train with PPO, GRPO or on-policy distillation on one NVIDIA GPU.
+Train with PPO, GRPO or on-policy distillation on one NVIDIA GPU — from
+consumer RTX cards and cloud T4/L4 instances to datacenter A100/H100 GPUs.
 Bring your verl configs, follow the training, resume from a checkpoint
 and take the resulting models into your next workflow.
 

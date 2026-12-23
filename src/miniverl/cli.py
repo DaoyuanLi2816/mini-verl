@@ -33,7 +33,7 @@ from miniverl.utils.runs import make_run_id
 app = typer.Typer(
     name="miniverl",
     help=(
-        "Compile supported verl experiment semantics for one consumer GPU.\n\n"
+        "Compile supported verl experiment semantics for a single GPU.\n\n"
         "Turn resolved YAML and Parquet prompts into actor rollout, reward/reference/teacher "
         "phases and actor updates, then export inspectable PEFT artifacts."
     ),

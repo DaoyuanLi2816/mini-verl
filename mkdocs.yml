@@ -1,5 +1,5 @@
 site_name: miniVERL
-site_description: 'verl for a single consumer GPU: PPO, GRPO and on-policy distillation'
+site_description: 'verl for a single GPU: PPO, GRPO and on-policy distillation'
 site_url: https://daoyuanli2816.github.io/mini-verl/
 repo_url: https://github.com/DaoyuanLi2816/mini-verl
 repo_name: DaoyuanLi2816/mini-verl
@@ -105,4 +105,4 @@ extra_css:
   - assets/stylesheets/extra.css
 extra_javascript:
   - assets/javascripts/versioning.js
-copyright: miniVERL · verl for a single consumer GPU · Apache-2.0
+copyright: miniVERL · verl for a single GPU · Apache-2.0

@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "miniverl"
 dynamic = ["version"]
-description = "verl for a single consumer GPU: PPO, GRPO and on-policy distillation."
+description = "verl for a single GPU: PPO, GRPO and on-policy distillation."
 readme = "PYPI.md"
 requires-python = ">=3.10"
 license = { text = "Apache-2.0" }
@@ -19,8 +19,9 @@ keywords = [
   "rloo",
   "tool-use",
   "qlora",
-  "consumer-gpu",
   "single-gpu",
+  "consumer-gpu",
+  "datacenter-gpu",
   "post-training",
   "qwen",
   "llm-agents",

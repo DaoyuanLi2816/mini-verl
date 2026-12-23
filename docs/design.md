@@ -50,7 +50,7 @@ The OPD path implements that loop on one GPU and checks three invariants:
 
 ### 1.1 Position in the ecosystem
 
-miniVERL brings familiar verl experiments to a single consumer GPU. It keeps
+miniVERL brings familiar verl experiments to a single GPU. It keeps
 training objectives readable, records teacher targets and policy versions, and
 tests numerical operations against small reference implementations. The
 [workflow comparison](comparisons.md) covers adjacent tools;

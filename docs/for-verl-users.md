@@ -1,6 +1,6 @@
 # For verl users
 
-Bring your verl experiments to a single consumer NVIDIA GPU. Keep familiar
+Bring your verl experiments to a single NVIDIA GPU. Keep familiar
 configs and Hydra overrides, connect your data and reward function, and run
 PPO, GRPO or OPD locally. This guide takes you from the first run to inspecting,
 resuming and exporting a model.

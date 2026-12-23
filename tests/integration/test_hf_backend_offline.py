@@ -333,6 +333,54 @@ def test_dtype_resolution_matches_the_device():
     assert resolve_dtype(Precision.AUTO, "cpu") is torch.float32
 
 
+def test_dtype_resolution_prefers_fp16_when_cuda_bf16_is_emulated_only(monkeypatch):
+    from miniverl.config.models import Precision
+    from miniverl.models.hf import resolve_dtype, supports_bfloat16
+
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+    monkeypatch.setattr(
+        torch.cuda,
+        "is_bf16_supported",
+        lambda including_emulation=True: bool(including_emulation),
+    )
+    assert supports_bfloat16("cuda") is False
+    assert resolve_dtype(Precision.AUTO, "cuda") is torch.float16
+
+    monkeypatch.setattr(
+        torch.cuda,
+        "is_bf16_supported",
+        lambda including_emulation=True: True,
+    )
+    assert supports_bfloat16("cuda") is True
+    assert resolve_dtype(Precision.AUTO, "cuda") is torch.bfloat16
+
+
+def test_hf_backend_load_respects_dtype_device_when_staged_on_cpu(
+    tmp_path: Path, tiny_model, tiny_tokenizer, monkeypatch
+):
+    from miniverl.config.models import Precision, StudentModelConfig
+    from miniverl.models.hf import HFBackend
+
+    base = tmp_path / "base-staged"
+    tiny_model.save_pretrained(base, safe_serialization=True)
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+    monkeypatch.setattr(
+        torch.cuda,
+        "is_bf16_supported",
+        lambda including_emulation=True: True,
+    )
+    backend = HFBackend.load(
+        StudentModelConfig(model_id=str(base), dtype=Precision.AUTO, attn_implementation="eager"),
+        device="cpu",
+        dtype_device="cuda",
+        tokenizer=tiny_tokenizer,
+        trainable=False,
+        local_files_only=True,
+    )
+    assert backend.device == "cpu"
+    assert backend.capabilities.dtype == "bfloat16"
+
+
 @pytest.mark.parametrize(
     ("version", "expected"),
     [

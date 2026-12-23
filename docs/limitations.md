@@ -3,7 +3,7 @@
 ## Product scope
 
 miniVERL is an independent implementation for one NVIDIA CUDA GPU. The phrase
-"verl for a single consumer GPU" describes its workflow and intended hardware,
+"verl for a single GPU" describes its workflow and intended hardware,
 not an official verl distribution or support for every upstream configuration.
 The [compatibility matrix](compatibility.md) lists the supported versioned
 profiles. Model fit depends on available VRAM, sequence lengths and placement;

@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
   <source media="(max-width: 760px)" srcset="docs/banner-mobile.svg">
-  <img src="https://raw.githubusercontent.com/DaoyuanLi2816/mini-verl/main/docs/banner.svg" alt="miniVERL — 单张消费级 GPU 上的 verl" width="880">
+  <img src="https://raw.githubusercontent.com/DaoyuanLi2816/mini-verl/main/docs/banner.svg" alt="miniVERL — 单张 GPU 上的 verl" width="880">
   </picture>
 </p>
 
@@ -21,10 +21,11 @@
   <a href="README.md">English</a>
 </p>
 
-**单张消费级 GPU 上的 verl。**
+**单张 GPU 上的 verl。**
 
-在一张 NVIDIA 显卡上运行 PPO、GRPO 和在线策略蒸馏（OPD）。
-沿用 verl 配置，本地训练、中断续跑，再把模型导出到下一步工作流。
+在一张 NVIDIA 显卡上运行 PPO、GRPO 和在线策略蒸馏（OPD）——覆盖从消费级 RTX、
+云端 T4/L4 到数据中心 A100/H100 的单卡环境。沿用 verl 配置，本地训练、中断续跑，
+再把模型导出到下一步工作流。
 
 PyPI `v0.16.0` 是稳定版；`main` 为开发版。
 

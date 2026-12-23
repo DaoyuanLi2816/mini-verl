@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
   <source media="(max-width: 760px)" srcset="https://raw.githubusercontent.com/DaoyuanLi2816/mini-verl/main/docs/banner-mobile.svg">
-  <img src="https://raw.githubusercontent.com/DaoyuanLi2816/mini-verl/main/docs/banner.svg" alt="miniVERL — verl for a single consumer GPU" width="880">
+  <img src="https://raw.githubusercontent.com/DaoyuanLi2816/mini-verl/main/docs/banner.svg" alt="miniVERL — verl for a single GPU" width="880">
   </picture>
 </p>
 
@@ -22,9 +22,10 @@
   <a href="https://github.com/DaoyuanLi2816/mini-verl/blob/main/README.zh-CN.md">中文</a>
 </p>
 
-**verl for a single consumer GPU.**
+**verl for a single GPU.**
 
-Run PPO, GRPO and on-policy distillation on one NVIDIA GPU. Bring your verl
+Run PPO, GRPO and on-policy distillation on one NVIDIA GPU — from consumer RTX
+cards and cloud T4/L4 instances to datacenter A100/H100 GPUs. Bring your verl
 configs, train locally, pick up interrupted runs and export your models.
 
 PyPI `v0.16.0` is stable; `main` is development.

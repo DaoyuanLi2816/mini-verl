@@ -16,6 +16,7 @@ from typing import Any
 
 from miniverl import __version__
 from miniverl.environments.registry import available_environments
+from miniverl.utils.gpu import native_bf16_supported
 from miniverl.utils.lazy import have_module
 
 __all__ = ["Check", "DoctorReport", "run_doctor"]
@@ -172,13 +173,14 @@ def run_doctor(output_dir: str | Path = "runs") -> DoctorReport:
         if cuda_available:
             props = torch.cuda.get_device_properties(torch.cuda.current_device())
             total_gib = props.total_memory / (1024**3)
+            bf16_native = native_bf16_supported()
             report.capabilities.update(
                 {
                     "gpu_name": props.name,
                     "gpu_total_memory_gib": round(total_gib, 3),
                     "gpu_capability": f"{props.major}.{props.minor}",
                     "gpu_count": torch.cuda.device_count(),
-                    "bf16_supported": bool(torch.cuda.is_bf16_supported()),
+                    "bf16_supported": bf16_native,
                 }
             )
             add(
@@ -192,29 +194,44 @@ def run_doctor(output_dir: str | Path = "runs") -> DoctorReport:
             add(
                 Check(
                     "bf16",
-                    "ok" if torch.cuda.is_bf16_supported() else "warn",
-                    "supported"
-                    if torch.cuda.is_bf16_supported()
-                    else "not supported; fp16 will be used",
+                    "ok" if bf16_native else "warn",
+                    "native hardware support"
+                    if bf16_native
+                    else "not natively supported; dtype=auto will select fp16",
                 )
             )
-            fits_16gb = total_gib >= 15.0
-            add(
-                Check(
-                    "consumer-gpu recipe",
-                    "ok" if fits_16gb else "warn",
-                    (
-                        "the 16 GB recipes target a card of this size"
-                        if fits_16gb
-                        else f"only {total_gib:.1f} GiB visible; the published 16 GB recipe "
-                        "may need smaller rollout.max_total_tokens"
-                    ),
-                    None
-                    if fits_16gb
-                    else "start from recipes/qwen_consumer_gpu_calc.yaml and lower "
-                    "rollout.max_total_tokens / loss.chunk_size",
+            if total_gib >= 36.0:
+                vram_status = "ok"
+                vram_detail = (
+                    f"{total_gib:.1f} GiB datacenter class; fits unquantized 3B-7B+ "
+                    "single-GPU PPO/GRPO/OPD LoRA workloads"
                 )
-            )
+                vram_hint = None
+            elif total_gib >= 21.0:
+                vram_status = "ok"
+                vram_detail = (
+                    f"{total_gib:.1f} GiB workstation/cloud class; fits 0.6B-3B+ LoRA and "
+                    "larger QLoRA single-GPU workloads"
+                )
+                vram_hint = None
+            elif total_gib >= 14.0:
+                vram_status = "ok"
+                vram_detail = (
+                    f"{total_gib:.1f} GiB single-GPU class; fits shipped 0.6B-1.7B recipes "
+                    "and quantized 3B LoRA workloads"
+                )
+                vram_hint = None
+            else:
+                vram_status = "warn"
+                vram_detail = (
+                    f"only {total_gib:.1f} GiB visible; larger recipes may need QLoRA and "
+                    "smaller rollout.max_total_tokens / loss.chunk_size"
+                )
+                vram_hint = (
+                    "start from a 0.6B recipe with nf4 quantization and lower "
+                    "rollout.max_total_tokens / loss.chunk_size"
+                )
+            add(Check("single-gpu vram", vram_status, vram_detail, vram_hint))
         else:
             add(
                 Check(

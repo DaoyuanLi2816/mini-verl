@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 250" width="880" height="250"
      role="img" aria-labelledby="banner-title banner-desc">
   <title id="banner-title">miniVERL</title>
-  <desc id="banner-desc">PPO, GRPO and on-policy distillation on a single consumer NVIDIA GPU.</desc>
+  <desc id="banner-desc">PPO, GRPO and on-policy distillation on a single NVIDIA GPU.</desc>
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#030711"/>
@@ -46,7 +46,7 @@
       mini<tspan fill="url(#brand)">VERL</tspan>
     </text>
     <text x="44" y="109" font-size="14.8" font-weight="570" fill="#e2e8f0">
-      verl for a single consumer GPU.
+      verl for a single GPU.
     </text>
     <text x="44" y="135" font-size="12.8" fill="#a9b8cf">
       Your configs. Local training.

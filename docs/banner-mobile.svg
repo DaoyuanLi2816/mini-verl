@@ -10,7 +10,7 @@
   <g font-family="Arial, sans-serif">
     <text x="24" y="32" font-size="13" letter-spacing=".7" font-weight="700" fill="#7dd3fc">SINGLE-GPU LLM POST-TRAINING</text>
     <text x="24" y="83" font-size="44" font-weight="800" fill="#f8fafc">mini<tspan fill="url(#brand)">VERL</tspan></text>
-    <text x="24" y="116" font-size="19" font-weight="700" fill="#e2e8f0">verl for a single consumer GPU.</text>
+    <text x="24" y="116" font-size="19" font-weight="700" fill="#e2e8f0">verl for a single GPU.</text>
     <text x="24" y="143" font-size="14" fill="#a9b8cf">BF16 / FP16 auto · typed provenance</text>
     <g fill="#142342" stroke="#4c6388">
       <rect x="24" y="165" width="342" height="68" rx="12"/>

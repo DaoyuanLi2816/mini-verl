@@ -115,6 +115,7 @@ def build_student(
     *,
     device: str,
     local_files_only: bool = False,
+    dtype_device: str | None = None,
 ) -> CausalLMBackend:
     """Load the trainable policy."""
     models = config.models
@@ -147,6 +148,7 @@ def build_student(
         student_adapter_name=(
             "student" if models.runtime is ModelRuntime.SHARED_BACKBONE else "default"
         ),
+        dtype_device=dtype_device,
     )
 
 
@@ -156,6 +158,7 @@ def build_critic(
     *,
     device: str,
     local_files_only: bool = False,
+    dtype_device: str | None = None,
 ) -> Any:
     """Build PPO's independently owned backbone and scalar value head."""
     from miniverl.models.critic import ValueCritic
@@ -190,6 +193,7 @@ def build_critic(
         tokenizer,
         device=device,
         local_files_only=local_files_only,
+        dtype_device=dtype_device,
     )
     return ValueCritic(
         backbone,
@@ -225,6 +229,7 @@ def build_teacher(
     *,
     device: str,
     local_files_only: bool = False,
+    dtype_device: str | None = None,
 ) -> CausalLMBackend:
     """Load the frozen scoring model."""
     models = config.models
@@ -261,6 +266,7 @@ def build_teacher(
                 "protocol_version", "v1"
             )
         ),
+        dtype_device=dtype_device,
     )
 
 

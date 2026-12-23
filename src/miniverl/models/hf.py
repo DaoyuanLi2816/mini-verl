@@ -42,9 +42,11 @@ __all__ = ["HFBackend", "resolve_dtype", "supports_bfloat16"]
 
 
 def supports_bfloat16(device: str) -> bool:
-    """``True`` when bf16 is usable on ``device``."""
+    """``True`` when native bf16 is usable on ``device``."""
     if device.startswith("cuda"):
-        return bool(torch.cuda.is_available() and torch.cuda.is_bf16_supported())
+        from miniverl.utils.gpu import native_bf16_supported
+
+        return native_bf16_supported()
     return hasattr(torch, "bfloat16")
 
 
@@ -210,10 +212,11 @@ class HFBackend(CausalLMBackend):
         local_files_only: bool = False,
         protocol_version: str | None = None,
         student_adapter_name: str = "default",
+        dtype_device: str | None = None,
     ) -> HFBackend:
         """Load a model from a local path or the Hub."""
         transformers = require_transformers("Loading a Hugging Face causal LM")
-        dtype = resolve_dtype(spec.dtype, device)
+        dtype = resolve_dtype(spec.dtype, dtype_device or device)
         quantization = spec.quantization
         adapter_provenance = None
         validated_adapter = None

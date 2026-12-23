@@ -37,13 +37,13 @@ def test_product_entry_points_lead_with_workflows() -> None:
 def test_product_positioning_is_plain_and_consistent() -> None:
     for path in ("README.md", "docs/index.md"):
         text = _read(path)
-        assert "verl for a single consumer GPU" in text
+        assert "verl for a single GPU" in text
         opening = text.split("## ", 1)[0]
         for jargon in ("semantic lowering", "versioned", "compiler preserves", "policy-bound"):
             assert jargon not in opening
-    assert "单张消费级 GPU 上的 verl" in _read("README.zh-CN.md")
+    assert "单张 GPU 上的 verl" in _read("README.zh-CN.md")
     for path in ("docs/banner.svg", "docs/banner-mobile.svg"):
-        assert "verl for a single consumer GPU" in _read(path)
+        assert "verl for a single GPU" in _read(path)
 
 
 def test_historical_readiness_does_not_describe_current_features_as_absent() -> None:

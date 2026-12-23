@@ -13,7 +13,14 @@ from typing import Any
 
 from miniverl.utils.lazy import have_module
 
-__all__ = ["MemorySnapshot", "cuda_available", "reset_peak_stats", "snapshot", "empty_cache"]
+__all__ = [
+    "MemorySnapshot",
+    "cuda_available",
+    "native_bf16_supported",
+    "reset_peak_stats",
+    "snapshot",
+    "empty_cache",
+]
 
 
 def cuda_available() -> bool:
@@ -23,6 +30,25 @@ def cuda_available() -> bool:
     import torch
 
     return bool(torch.cuda.is_available())
+
+
+def native_bf16_supported() -> bool:
+    """``True`` when the active CUDA device natively supports bfloat16.
+
+    PyTorch's ``torch.cuda.is_bf16_supported()`` defaults to
+    ``including_emulation=True``, which returns ``True`` on pre-Ampere GPUs
+    such as Turing (sm_75 / Tesla T4) via slow software emulation. Querying
+    native support keeps ``dtype: auto`` on native Tensor Core fp16 there while
+    selecting bf16 on Ampere, Ada, Hopper and newer architectures.
+    """
+    if not cuda_available():
+        return False
+    import torch
+
+    try:
+        return bool(torch.cuda.is_bf16_supported(including_emulation=False))
+    except TypeError:
+        return bool(torch.cuda.is_bf16_supported())
 
 
 @dataclass(frozen=True)

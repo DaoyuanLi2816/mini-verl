@@ -36,9 +36,9 @@ def hardware_plan(
             "enabled"
         ]
         critic_spec = native["critic"].get("model") or native["models"]["student"]
-        # Critic construction is on CPU before temporal GPU placement; auto
-        # therefore selects float32, unlike the CUDA-resident actor.
-        critic_bytes = 2 if critic_spec.get("dtype") in {"bfloat16", "float16"} else 4
+        # Temporally offloaded critics resolve `auto` against the CUDA execution
+        # device (bf16/fp16) rather than host CPU float32.
+        critic_bytes = 4 if critic_spec.get("dtype") == "float32" else 2
         critic_state = critic_count * critic_bytes * (1 if critic_lora else 4) / 2**30
         roles["critic"] = {
             "parameters": critic_count,

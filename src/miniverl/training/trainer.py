@@ -708,6 +708,7 @@ class OPDTrainer:
                     tokenizer,
                     device=critic_device,
                     local_files_only=local_files_only,
+                    dtype_device=device,
                 )
             if quantized and config.memory.strategy is MemoryStrategy.AUTO:
                 plan.reason = (
@@ -752,6 +753,7 @@ class OPDTrainer:
                         tokenizer,
                         device=teacher_device,
                         local_files_only=local_files_only,
+                        dtype_device=device,
                     )
                 if teacher.vocab_size != student.vocab_size:
                     raise BackendError(
