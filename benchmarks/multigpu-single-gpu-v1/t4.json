@@ -1,0 +1,296 @@
+{
+  "cases": [
+    {
+      "actor_trainable_params": 10092544,
+      "actor_updates": 4,
+      "algorithm": "ppo",
+      "case_id": "hydra_ppo_qwen3_0.6b",
+      "critic_updates": 4,
+      "exact_semantic_journal_resume": true,
+      "exact_tensor_resume": true,
+      "generated_tokens": 147,
+      "gradient_checkpointing": false,
+      "handoff_verdict": "ok",
+      "median_actor_update_seconds": 1.6747,
+      "median_critic_update_seconds": null,
+      "memory_strategy": null,
+      "model_id": "Qwen/Qwen3-0.6B",
+      "model_revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+      "oom_retries": 0,
+      "peak_allocated_gib": 1.4019,
+      "peak_reserved_gib": 1.502,
+      "profile": "verl-rl-v0.9-single-gpu-v5",
+      "quantization": "none",
+      "resolved_actor_dtype": "float16",
+      "resolved_critic_dtype": null,
+      "resume_seconds": 57.32,
+      "status": "passed",
+      "tensor_hashes": {
+        "adapter.safetensors": "a6ddd3b3cf375ba0b4e177bd4b37e99be4c5752141fe9d5ba47b480ab40e453e",
+        "critic-optimizer.safetensors": "47672ba8b06249fc78b74b7a807661295116147e8f4108f694bc85d304cfb1cf",
+        "critic.safetensors": "a235cf64675477d9356aca4f9e72f79b2961ed01550392456d0addc7791ab320",
+        "optimizer.safetensors": "8d76e69ed3c01310abf521c57e2e45d1090de3cee84be63338d288f7b79358c8"
+      },
+      "total_seconds": 212.86,
+      "train_seconds": 126.61,
+      "workflow": "hydra_ppo"
+    },
+    {
+      "actor_trainable_params": 10092544,
+      "actor_updates": 4,
+      "algorithm": "grpo",
+      "case_id": "hydra_grpo_qwen3_0.6b",
+      "critic_updates": 0,
+      "exact_semantic_journal_resume": true,
+      "exact_tensor_resume": true,
+      "generated_tokens": 278,
+      "gradient_checkpointing": false,
+      "handoff_verdict": "ok",
+      "median_actor_update_seconds": 1.7952,
+      "median_critic_update_seconds": null,
+      "memory_strategy": null,
+      "model_id": "Qwen/Qwen3-0.6B",
+      "model_revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+      "oom_retries": 0,
+      "peak_allocated_gib": 1.4019,
+      "peak_reserved_gib": 1.5039,
+      "profile": "verl-rl-v0.9-single-gpu-v5",
+      "quantization": "none",
+      "resolved_actor_dtype": "float16",
+      "resolved_critic_dtype": null,
+      "resume_seconds": 55.34,
+      "status": "passed",
+      "tensor_hashes": {
+        "adapter.safetensors": "243c9557a982174d43de1a9cd182cb1b19b750243ea94c03a20f46fd409842d3",
+        "optimizer.safetensors": "e8151387ad1fdc24f0d957325cc54783ebfb1d826d6359f4a5c4d949501dc895"
+      },
+      "total_seconds": 171.09,
+      "train_seconds": 89.16,
+      "workflow": "hydra_grpo"
+    },
+    {
+      "actor_updates": 4,
+      "algorithm": "opd_forward_kl_topk",
+      "case_id": "opd_qwen3_0.6b_1.7b_nf4",
+      "exact_tensor_resume": true,
+      "exact_trajectory_resume": true,
+      "median_rollout_seconds": 3.791,
+      "median_teacher_scoring_seconds": 0.1781,
+      "median_update_seconds": 0.9168,
+      "memory_strategy": null,
+      "oom_retries": 0,
+      "peak_allocated_gib": 2.2276,
+      "peak_reserved_gib": 3.0273,
+      "profile": "verl-opd-v0.8-single-gpu-v1",
+      "quantization": "nf4",
+      "resolved_student_dtype": "float16",
+      "resolved_teacher_dtype": "float16",
+      "resume_seconds": 39.77,
+      "status": "passed",
+      "student_model_id": "Qwen/Qwen3-0.6B",
+      "student_revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+      "teacher_model_id": "Qwen/Qwen3-1.7B",
+      "teacher_revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+      "tensor_hashes": {
+        "adapter.safetensors": "0e096f7611a635ae6a7d6d9351d1c5868de331ff9d4f0c00b5da22d124093386",
+        "optimizer.safetensors": "5e4c88be385e2267e6d5b1627d812f3cbc64a77984cd7ae9d3380c6c3c28b3a2"
+      },
+      "total_seconds": 91.26,
+      "train_seconds": 51.49,
+      "workflow": "opd_forward_kl_topk"
+    },
+    {
+      "actor_trainable_params": 29933568,
+      "actor_updates": 4,
+      "algorithm": "grpo",
+      "case_id": "native_grpo_qwen2.5_3b_nf4",
+      "critic_updates": 0,
+      "exact_semantic_journal_resume": true,
+      "exact_tensor_resume": true,
+      "gradient_checkpointing": true,
+      "median_actor_update_seconds": 2.3638,
+      "memory_strategy": null,
+      "model_id": "Qwen/Qwen2.5-3B-Instruct",
+      "model_revision": "aa8e72537993ba99e69dfaafa59ed015b17504d1",
+      "oom_retries": 0,
+      "peak_allocated_gib": 2.9146,
+      "peak_reserved_gib": 3.4473,
+      "profile": "native_rl_qlora",
+      "quantization": "nf4",
+      "resolved_actor_dtype": "float16",
+      "resolved_critic_dtype": null,
+      "resume_seconds": 34.44,
+      "status": "passed",
+      "tensor_hashes": {
+        "adapter.safetensors": "828f56673dbd2355899e861845186270d926d2e97e4c06019f1383a1c179089d",
+        "optimizer.safetensors": "9d9ad4452736e73996aba32239faf46d4ff72a6bf6af54998758e22d9a6deffe"
+      },
+      "total_seconds": 118.31,
+      "train_seconds": 83.86,
+      "workflow": "native_qlora_grpo"
+    }
+  ],
+  "cases_passed": 4,
+  "cases_total": 4,
+  "doctor": {
+    "checks": [
+      {
+        "detail": "0.16.1.dev0",
+        "hint": null,
+        "name": "miniverl",
+        "status": "ok"
+      },
+      {
+        "detail": "CPython 3.13.18",
+        "hint": null,
+        "name": "python",
+        "status": "ok"
+      },
+      {
+        "detail": "Linux 6.6.159+ (x86_64)",
+        "hint": null,
+        "name": "platform",
+        "status": "ok"
+      },
+      {
+        "detail": "0.29.4",
+        "hint": null,
+        "name": "dependency:typer",
+        "status": "ok"
+      },
+      {
+        "detail": "13.9.4",
+        "hint": null,
+        "name": "dependency:rich",
+        "status": "ok"
+      },
+      {
+        "detail": "2.14.4",
+        "hint": null,
+        "name": "dependency:pydantic",
+        "status": "ok"
+      },
+      {
+        "detail": "6.0.5",
+        "hint": null,
+        "name": "dependency:yaml",
+        "status": "ok"
+      },
+      {
+        "detail": "3.1.6",
+        "hint": null,
+        "name": "dependency:jinja2",
+        "status": "ok"
+      },
+      {
+        "detail": "4.15.1",
+        "hint": null,
+        "name": "dependency:platformdirs",
+        "status": "ok"
+      },
+      {
+        "detail": "0.8.0",
+        "hint": null,
+        "name": "dependency:safetensors",
+        "status": "ok"
+      },
+      {
+        "detail": "calculator, jsonnav, sqlite, sqlite_recovery, tool_policy",
+        "hint": null,
+        "name": "environments",
+        "status": "ok"
+      },
+      {
+        "detail": "2.14.1+cu130",
+        "hint": null,
+        "name": "optional:torch",
+        "status": "ok"
+      },
+      {
+        "detail": "5.24.1",
+        "hint": null,
+        "name": "optional:transformers",
+        "status": "ok"
+      },
+      {
+        "detail": "0.22.0",
+        "hint": null,
+        "name": "optional:peft",
+        "status": "ok"
+      },
+      {
+        "detail": "1.16.0",
+        "hint": null,
+        "name": "optional:accelerate",
+        "status": "ok"
+      },
+      {
+        "detail": "2.4.6",
+        "hint": null,
+        "name": "optional:numpy",
+        "status": "ok"
+      },
+      {
+        "detail": "0.51.0",
+        "hint": null,
+        "name": "optional:bitsandbytes",
+        "status": "ok"
+      },
+      {
+        "detail": "Tesla T4 | 14.6 GiB | capability 7.5 | torch cuda 13.0",
+        "hint": null,
+        "name": "cuda",
+        "status": "ok"
+      },
+      {
+        "detail": "not natively supported; dtype=auto will select fp16",
+        "hint": null,
+        "name": "bf16",
+        "status": "warn"
+      },
+      {
+        "detail": "14.6 GiB single-GPU class; fits shipped 0.6B-1.7B recipes and quantized 3B LoRA workloads",
+        "hint": null,
+        "name": "single-gpu vram",
+        "status": "ok"
+      },
+      {
+        "detail": "writable",
+        "hint": null,
+        "name": "output directory",
+        "status": "ok"
+      }
+    ],
+    "verdict": {
+      "core_commands": true,
+      "cpu_training": true,
+      "gpu_training": true,
+      "qlora_4bit": true
+    }
+  },
+  "environment": {
+    "accelerate": "1.16.0",
+    "bitsandbytes": "0.51.0",
+    "driver_version": "580.82.07",
+    "gpu_capability": "7.5",
+    "gpu_count": 1,
+    "gpu_name": "Tesla T4",
+    "gpu_total_memory_gib": 14.563,
+    "hydra_core": "1.3.2",
+    "native_bf16_supported": false,
+    "peft": "0.22.0",
+    "platform": "Linux 6.6.159+ (x86_64)",
+    "python": "3.13.18",
+    "torch": "2.14.1+cu130",
+    "torch_cuda": "13.0",
+    "transformers": "5.24.1"
+  },
+  "git_commit": "6fce24716d31bfb883c8fbced32abd55cbf010db",
+  "kind": "miniverl_multigpu_single_gpu_suite",
+  "miniverl_version": "0.16.1.dev0",
+  "profile_tier": "t4",
+  "recorded_at_utc": "2026-12-23T21:20:38.068531+00:00",
+  "schema_version": 1,
+  "scientific_scope": "Bounded single-GPU systems verification (peak VRAM, native precision resolution, throughput, exact checkpoint-resume parity, and scale-out bundle checks). No task-quality or distributed-execution claim.",
+  "suite_seconds": 603.35
+}

@@ -6,10 +6,11 @@ quietly omitted.
 
 ```text
 benchmarks/
-├── configs/     benchmark specifications (BenchmarkConfig YAML)
-├── results/     measured results (BenchmarkResult JSON + Markdown)
-├── schema/      the JSON Schema that every result file must satisfy
-└── README.md    this file
+├── configs/                 benchmark specifications (BenchmarkConfig YAML)
+├── multigpu-single-gpu-v1/  multi-architecture single-GPU systems suite (T4, L4, A100-80GB)
+├── results/                 measured results (BenchmarkResult JSON + Markdown)
+├── schema/                  the JSON Schema that every result file must satisfy
+└── README.md                this file
 ```
 
 ## Running one
@@ -80,6 +81,7 @@ Listed so you can check that this repository does not.
 
 | File | Hardware | What it shows |
 | --- | --- | --- |
+| `multigpu-single-gpu-v1/{t4,l4,a100}.json` | Tesla T4 14.6 GB, NVIDIA L4 22.0 GB, A100-SXM4-80GB 79.3 GB | Bounded single-GPU systems suite (`0.16.1.dev0`): native FP16/BF16 resolution, peak VRAM, exact resume and handoff across 0.6B–7B PPO, GRPO and OPD workloads, including transparent A100 `sm_80` NF4 replay and Qwen2.5-3B/7B LM-head guard diagnostics. [Coverage table and runtime fixes.](../docs/hardware-planning.md#multi-gpu-single-gpu-measurements) |
 | `results/rollout-runtime-v2-v0.11.0-candidate-rtx4080.json` | WSL2 RTX 4080 16 GB | Exact-wheel qualified candidate: `hf_cached` passed the 2× local gate in every required cell; CUDA Graph vLLM passed the direct-GKD value gate. Both passed refresh, memory and teardown checks. [Result, method and hashes.](../docs/benchmarks/rollout-runtime-v2.md) |
 | `results/rollout-runtime-v2-rtx4080.json` | WSL2 RTX 4080 16 GB | Exact-wheel 24-cell `hf_reference` / `hf_cached` / vLLM comparison. vLLM passed the direct-GKD engine gates; `hf_cached` missed the preregistered 2× speed gate, so v0.11.0 remains blocked. [Result, method and hashes.](../docs/benchmarks/rollout-runtime-v2.md) |
 | `results/rollout-runtime-v2-hf-reference.json` | WSL2 RTX 4080 16 GB | Pre-v0.11 actor-rollout systems baseline: all 24 preregistered prompt/response/n/sampling cells completed. It freezes throughput and memory for the future `hf_cached` comparison; teacher scoring, updates, full-cycle timing and typed grouped semantics are not measured here. [Method, table and boundaries.](../docs/benchmarks/rollout-runtime-v2.md) |

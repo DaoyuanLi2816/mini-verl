@@ -93,6 +93,7 @@ Native recipes also offer SFT, DPO and offline KD.
 
 ## Explore the results
 
+- [Multi-GPU single-GPU coverage](hardware-planning.md#multi-gpu-single-gpu-measurements): Tesla T4 (`fp16`), RTX 4080, NVIDIA L4 and A100-80GB systems measurements up to 7B PPO/GRPO.
 - [OPD on an RTX 4080](verl-opd-reference-workload.md): update timing, memory and exact recovery.
 - [Rollout Runtime v2](benchmarks/rollout-runtime-v2.md): 24 measurements across rollout settings.
 - [Alignment Lab](alignment-lab/alignment-lab-v1.md): a saturated tool-policy case study.

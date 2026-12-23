@@ -6,6 +6,24 @@ All notable changes to miniVERL are recorded here. The format follows
 
 ## [Unreleased]
 
+- Broaden miniVERL positioning and diagnostics to universal single-GPU NVIDIA
+  CUDA training ("verl for a single GPU") across consumer RTX, cloud T4/L4, and
+  datacenter A100/H100 tiers, with universal VRAM tier reporting in `miniverl doctor`.
+- Check native hardware BF16 support (`torch.cuda.is_bf16_supported(including_emulation=False)`)
+  so Turing (`sm_75`, e.g. Tesla T4) resolves `dtype: auto` to native Tensor Core
+  `float16` rather than emulated BF16.
+- Resolve `dtype: auto` for CPU-staged CUDA roles (PPO critic, swapped teacher)
+  against the target CUDA device (`dtype_device`) instead of host `float32`,
+  halving peak VRAM for unquantized 3B/7B PPO (`6.67 GiB` for 3B BF16 PPO on L4;
+  `15.14 GiB` for 7B BF16 PPO on A100-80GB).
+- Fix `bitsandbytes >= 0.50` `AdamW8bit` checkpoint resume by recursively
+  extracting and restoring nested `_bnb_quant_state` tensors in
+  `optimizer.safetensors` without pickle.
+- Add reproducible multi-GPU single-GPU verification harness
+  (`scripts/run_multigpu_single_gpu_suite.py`) and archived records in
+  `benchmarks/multigpu-single-gpu-v1/` covering Tesla T4 (4/4 passed), NVIDIA L4
+  (5/5 passed), and NVIDIA A100-SXM4-80GB (4/6 passed plus transparent `sm_80`
+  NF4 replay and Qwen2.5-3B/7B LM-head guard diagnostics).
 - Repair banner and chart label overlaps, add a mobile README banner, and keep
   figure text readable at its rendered documentation width.
 - Extend browser checks to README figures, every native SVG and untagged graphic

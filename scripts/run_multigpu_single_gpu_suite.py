@@ -159,7 +159,10 @@ def _write_opd_dataset(path: Path, rows: int = 16) -> dict[str, Any]:
         {
             "prompt": [
                 {"role": "system", "content": "Answer clearly and briefly."},
-                {"role": "user", "content": f"Workload item {idx + 1:02d}: {prompts[idx % len(prompts)]}"},
+                {
+                    "role": "user",
+                    "content": f"Workload item {idx + 1:02d}: {prompts[idx % len(prompts)]}",
+                },
             ],
             "data_source": "miniverl_multigpu_workload",
             "ability": "short_answer",
@@ -414,7 +417,11 @@ def _worker_run_native_qlora_grpo(payload_path: Path) -> None:
         "case_id": case_id,
         "status": (
             "passed"
-            if (bool(before_tensors) and before_tensors == after_tensors and before_journals == after_journals)
+            if (
+                bool(before_tensors)
+                and before_tensors == after_tensors
+                and before_journals == after_journals
+            )
             else "failed"
         ),
         "workflow": "native_qlora_grpo",
@@ -601,13 +608,22 @@ def _worker_run_opd(payload_path: Path) -> None:
     write_json_atomic(Path(cfg_req["result_path"]), out)
 
 
-def _spawn_worker(work: Path, mode: str, payload: dict[str, Any], timeout: int = 1800) -> dict[str, Any]:
+def _spawn_worker(
+    work: Path, mode: str, payload: dict[str, Any], timeout: int = 1800
+) -> dict[str, Any]:
     req_path = work / f"req-{payload['case_id']}.json"
     res_path = work / f"res-{payload['case_id']}.json"
     payload = {**payload, "work": str(work), "result_path": str(res_path)}
     write_json_atomic(req_path, payload)
     proc = subprocess.run(
-        [sys.executable, str(Path(__file__).resolve()), "--worker-mode", mode, "--worker-payload", str(req_path)],
+        [
+            sys.executable,
+            str(Path(__file__).resolve()),
+            "--worker-mode",
+            mode,
+            "--worker-payload",
+            str(req_path),
+        ],
         cwd=work,
         env=_clean_env(),
         capture_output=True,

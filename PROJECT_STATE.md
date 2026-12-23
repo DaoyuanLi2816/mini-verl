@@ -4,7 +4,7 @@ Current maintainer handoff for **miniVERL** (`mini-verl` package, `miniverl`
 CLI). `release-state.yaml` is the canonical version source; this page indexes
 current product and evidence state rather than repeating release history.
 
-Last updated: 2026-09-12.
+Last updated: 2026-12-23.
 
 Canonical release state: stable `v0.16.0` (`7a6ad7d9fa6e05787dca1b950ba6706c36384382`), development `0.16.1.dev0`.
 
@@ -133,6 +133,7 @@ v0.8 environment/PPO artifact bridge is migration-only.
 | Qwen3 sampled-k1 PG | 32 prompts, 8 updates, exact interruption/resume, 3.1914 GiB peak reserved; no quality comparison |
 | SmolLM2-360M/1.7B direct GKD | 32 prompts, 8 updates, 1.4961 GiB peak reserved; exact resume, PEFT reload and materialized export passed |
 | Ubuntu 26.04 WSL2 | plan, bounded probe, rollout, teacher scoring, one update and PEFT reload measured on the same RTX 4080 |
+| Multi-GPU single-GPU systems suite (`0.16.1.dev0`) | Measured on Tesla T4 (`sm_75` `fp16`, 4/4 incl. 3B NF4 GRPO at 3.45 GiB), NVIDIA L4 (`sm_89` `bf16`, 5/5 incl. 3B BF16 PPO at 6.67 GiB & 7B NF4 GRPO at 9.62 GiB), and A100-SXM4-80GB (`sm_80` `bf16`, 7B BF16 GRPO/PPO at 15.14 GiB exact resume; 2 honest diagnostics archived in `benchmarks/multigpu-single-gpu-v1/`) |
 | external alignment v1 | preregistered early stop: 0 selected checkpoints, teachers, continuation arms or final-test accesses |
 | distributed verl execution | not tested |
 

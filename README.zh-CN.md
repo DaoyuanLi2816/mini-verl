@@ -91,6 +91,15 @@ PPO 分别训练 actor 和 critic；GRPO 使用分组奖励；OPD 在学生当�
 [工作负载与测量记录](docs/verl-opd-reference-workload.md) ·
 [24 组 rollout 后端测量](docs/benchmarks/rollout-runtime-v2.md)。
 
+在更多单卡架构上的实测（`0.16.1.dev0`）覆盖了 **Tesla T4**（14.6 GiB `sm_75`，自动
+`fp16`，4/4 通过，含 3B NF4 QLoRA GRPO 峰值 **3.45 GiB**）、**NVIDIA L4**（22.0 GiB
+`sm_89`，`bf16`，5/5 通过，含未量化 3B BF16 Actor+Critic PPO 峰值 **6.67 GiB** 与
+7B NF4 QLoRA GRPO 峰值 **9.62 GiB**）以及 **NVIDIA A100-SXM4-80GB**（79.3 GiB
+`sm_80`，`bf16`，未量化 7B BF16 GRPO 与 Actor+Critic PPO 峰值 **15.14 GiB** 且逐字节
+精确续训，同时如实记录了 Ampere `sm_80` NF4 OPD 跨进程复现差异及 Qwen2.5-3B/7B
+LM-head 维度防护拦截）。
+[多卡架构单卡实测矩阵](docs/hardware-planning.md#multi-gpu-single-gpu-measurements)。
+
 任务效果见[计算器实验](docs/benchmarking.md)、
 [RecoveryBench](docs/recoverybench/recoverybench-v1.md)、
 [Alignment Lab](docs/alignment-lab/alignment-lab-v1.md) 和

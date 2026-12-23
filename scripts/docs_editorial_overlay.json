@@ -3,7 +3,7 @@
   "files": {
     "docs/comparisons.md": {
       "before": "41b74fd641fc3264e32e7c31c3597181d02b1124824e2b7e683cbf8ef04b6e43",
-      "after": "a46a9477bf26c7730a9b01bdcd4582009d9b869d485e5d81732a4c0e7d4a291a"
+      "after": "83f18166d562817ecd6ac803e2bc2546259d3a45ef1a41bee838f3a1f65ddbad"
     },
     "docs/competitive-landscape.md": {
       "before": "4c980fd52bb4985225971d73a26e7b6ee37b0a1fce43b315e34c6a75d17682b5",
@@ -15,7 +15,7 @@
     },
     "docs/design.md": {
       "before": "80e5e449f8a1ed4287c707294ab1ac02c6f16a7c4affdff7cfcc7b37cd60db37",
-      "after": "a9124870dedb562fa2a0715d5389a00baab5bc107cbdd87555b88fdbf219d9b2"
+      "after": "7b927bd81399d523cab08ec691493a6b19e145ad9752e298ca43e4ef148f2813"
     },
     "docs/direct-verl-config.md": {
       "before": "7ab1f8cb3ed8b5058be674f70fbebe676cc9c4e2590a8ab9cffc2043cbc44d5b",
@@ -23,19 +23,19 @@
     },
     "docs/for-verl-users.md": {
       "before": "54f5b1f3bf946f08a4c1d5919daa85ffe3d9762539f4d168f2c9b8d17740dc64",
-      "after": "927bd9da48addcaf17f0fa86986d02fba5f386b4c4c1c907579818183be9570e"
+      "after": "73a2bbb241844c1a2283377d20638206f9e087a562cdb666fd2eb996695c8279"
     },
     "docs/hardware-planning.md": {
       "before": "f7a9f29cea84a1f95e29a39ddca87b4fee29627223c4550716786fcbb01a432d",
-      "after": "e67d61936676222eb53da6e3fd052325805570077440c77ab26b77a8cb944f06"
+      "after": "24abc2925bd4d3acd3e0005e25176e3d29b30c1a87cdc5d68242f15a09522a83"
     },
     "docs/index.md": {
       "before": "89255f70192fbf435af8066bc410d85df98a52a8ebc825b49683dd240aa753e2",
-      "after": "639f1d16de19b78573c17f148c01c497848f7f2a25708b3a5a9700ff84c885db"
+      "after": "ffa90d96adc9a80f18aa090fdb4793ca33fc1ed9a2b1810fa9f2b7d0ad567830"
     },
     "docs/limitations.md": {
       "before": "f382b3d0eb2f4a710a9580dae9b6556ea5e87f308c5d0160638682705cc80b3f",
-      "after": "528e787c49fd893c4cc21c0e834accfc0afe0f93ed255bd562862b53c7acf0f3"
+      "after": "85927d89a4ef79d0ca98fa3a65dbb7fc82a3d47f4f15689fe0848fbbf944f6e4"
     },
     "docs/local-rl-workflow.md": {
       "before": "dafcbef9badfe5bae4476d17b776bd0ea9ecbfd99d95bc5e233938873f9278ab",
@@ -51,7 +51,7 @@
     },
     "docs/single-gpu-guide.md": {
       "before": "ea2ee267cf6e3ade9c297e0880d3b0b1057bfa904782fa407ec5e02073d59d7f",
-      "after": "dd9bebeb9b31afc0448581578d35cc070209e4e4a2a3fd7637d7f8b7afcd8655"
+      "after": "8dc6ba0629f2b308ce6fb5ebf576143fdcdac9d09bcaff9e9c5afefd4d10012f"
     },
     "docs/smollm2-opd-workload.md": {
       "before": "1f06ee7aeca58649412ea53e0c24fbf378b00616f055bd7c65af15d66e90835f",
@@ -91,7 +91,7 @@
     },
     "mkdocs.yml": {
       "before": "9fa131d9ac830eab45cc89835423d607b8aff98ff956a038144d34ac364e036f",
-      "after": "419381a2af1f007ddc228cb8017b51b52e316792bd252934b912e52b98018efe"
+      "after": "01bbb4af272e951512ab35b84acf7f94b9f95181d37a7bf55c53f71fdbcdf467"
     }
   }
 }

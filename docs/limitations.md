@@ -18,13 +18,23 @@ task-quality studies answer different questions; see [evidence scope](#evidence-
 
 This page collects miniVERL's scientific, runtime, compatibility and security
 boundaries so the product guides can stay focused on workflows. Each item is
-traceable to a repository file or an executed command. Measurements come from
-one machine: Windows 11 Pro
+traceable to a repository file or an executed command. Core release qualification
+and task-quality measurements come from one machine: Windows 11 Pro
 10.0.22631, RTX 4080 (16376 MiB, driver 596.49), CPython 3.12.13, torch
 2.13.0+cu130, transformers 5.14.1, peft 0.19.1, bitsandbytes 0.50.0. The GPU
 figures include the published calculator runs, hardware probes and
 RecoveryBench v1 plus Alignment Lab v1. Their source artifacts, methods and caveats are linked from
 the corresponding sections below.
+
+In addition, `0.16.1.dev0` adds bounded multi-GPU single-GPU systems runs
+(`benchmarks/multigpu-single-gpu-v1/`) executed on Linux (CPython 3.13.18,
+torch 2.14.1+cu130, transformers 5.24.1, peft 0.22.0, bitsandbytes 0.51.0,
+driver 580.82.07) across **Tesla T4** (14.56 GiB, `sm_75`, `fp16`), **NVIDIA L4**
+(22.03 GiB, `sm_89`, `bf16`), and **NVIDIA A100-SXM4-80GB** (79.25 GiB, `sm_80`,
+`bf16`). These runs verify peak VRAM, native precision resolution, throughput,
+checkpoint-resume parity, and handoff on 0.6B–7B models; they do not establish
+task-quality improvements or distributed execution. See
+[multi-GPU measurements](hardware-planning.md#multi-gpu-single-gpu-measurements).
 
 ## Current local RL boundary
 
@@ -52,11 +62,19 @@ Legacy `over_sample_rate` has no execution consumer at the pin, and V1 ignores
 `max_num_gen_batches`; neither is a working retry control. Filtered runs keep a
 cycle-start checkpoint so interruption replays the entire collection/update unit.
 
-PPO and GRPO qualification measures update integrity, memory, resume and
-handoff on the RTX 4080. Its bounded length reward is a systems workload, not
-task-quality evidence. Other VRAM classes remain unknown until measured.
-Handoff preserves portable actor/critic/data artifacts; distributed optimizer
-state and cluster execution remain the recipient's responsibility.
+PPO and GRPO release qualification (`v0.16.0`) measures update integrity,
+memory, resume and handoff on the RTX 4080; `0.16.1.dev0` extends bounded
+systems checks to Tesla T4 (`sm_75`), NVIDIA L4 (`sm_89`), and A100-SXM4-80GB
+(`sm_80`) up to unquantized 7B BF16 PPO/GRPO. Their bounded length reward is a
+systems workload, not task-quality evidence. Unmeasured VRAM classes (such as
+8–12 GB cards) remain unknown until measured. On A100 `sm_80`, the 0.6B/1.7B
+NF4+BF16 OPD workload executed with zero OOM retries (3.03 GiB reserved) but
+did not achieve bitwise-exact replay across fresh process reload, unlike T4
+(`sm_75` FP16) and L4 (`sm_89` BF16); additionally, cross-size OPD pairs whose
+LM-head output dimensions differ (such as Qwen2.5-3B at 151,936 vs Qwen2.5-7B
+at 152,064) fail closed before training. Handoff preserves portable
+actor/critic/data artifacts; distributed optimizer state and cluster execution
+remain the recipient's responsibility.
 
 ## Distillation modelling and objective
 

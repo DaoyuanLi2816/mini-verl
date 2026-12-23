@@ -20,8 +20,9 @@ The shipped Qwen3 recipe follows a device-name-agnostic CUDA path and has a
 measured RTX 4080 reference. Its portable defaults are:
 
 - `models.device: auto` selects CUDA when PyTorch can use it;
-- `dtype: auto` selects bfloat16 when the device supports it and float16
-  otherwise;
+- `dtype: auto` selects bfloat16 when the device has native hardware BF16
+  support (`sm_80+`) and float16 otherwise (for example, Turing `sm_75` GPUs
+  such as Tesla T4);
 - NF4 student weights and paged 8-bit Adam reduce the trainable-model footprint;
 - `train.trajectory_batch_size: 1` is the conservative compatibility default;
   `2` or `4` can improve update throughput when measured headroom permits;
@@ -95,9 +96,10 @@ Use these as starting points and record the resulting plan:
 
 | Your card | Sensible first move | Evidence status |
 | --- | --- | --- |
-| 8–12 GiB, such as an RTX 3070 or Titan V | Try the shipped pair, then shorten token budgets or select a smaller teacher if the probe requires it. Keep `dtype: auto`; Titan V-class hardware resolves to fp16. | Portable CUDA path; contribute a measured record |
-| 16–24 GiB | Start with the shipped recipe unchanged. Increase budgets only after recording a successful baseline. | The exact default pair is measured on one RTX 4080 16 GiB |
-| 24–32+ GiB, such as RTX 3090/4090/5090-class cards | Use the same recipe first; extra headroom can support longer contexts, larger models, or less quantization. Change one variable at a time. | Portable CUDA path; contribute a measured record |
+| 8–12 GiB (e.g. RTX 3070, Titan V) | Try the shipped 0.6B/1.7B pair, then shorten token budgets or select a smaller teacher if the probe requires it. Keep `dtype: auto`; pre-Ampere cards resolve to `fp16`. | Portable CUDA path; contribute a measured record |
+| 14–16 GiB (e.g. Tesla T4, RTX 4080) | Start with shipped 0.6B PPO/GRPO/OPD recipes or 3B NF4 QLoRA GRPO. Turing T4 resolves `dtype: auto` to native `fp16`; Ada RTX 4080 uses `bf16`. | Measured on RTX 4080 (`v0.16.0` qualification) and Tesla T4 (`0.16.1.dev0`, 4/4 passed, 3B QLoRA GRPO at 3.45 GiB) |
+| 22–24 GiB (e.g. NVIDIA L4, RTX 3090/4090) | Run shipped 0.6B workloads, unquantized 3B BF16 PPO/GRPO, or 7B NF4 QLoRA GRPO (`AdamW8bit`). | Measured on NVIDIA L4 (`0.16.1.dev0`, 5/5 passed: 3B BF16 PPO at 6.67 GiB, 7B NF4 GRPO at 9.62 GiB) |
+| 40–80 GiB (e.g. A100, H100) | Run unquantized 7B BF16 GRPO and 7B BF16 Actor+Critic PPO directly on one GPU with phased CPU offload. | Measured on A100-SXM4-80GB (`0.16.1.dev0`: 7B BF16 GRPO & PPO at 15.14 GiB reserved; see [multi-GPU measurements](hardware-planning.md#multi-gpu-single-gpu-measurements)) |
 
 The default measured run peaked below 5 GiB of CUDA allocated/reserved memory.
 Allocator behavior, kernels, driver versions and generation length all affect

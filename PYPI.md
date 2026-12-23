@@ -96,6 +96,16 @@ tensors on resume. The SmolLM2-360M/1.7B workload used **1.4961 GiB**.
 [Workload and measurements](https://github.com/DaoyuanLi2816/mini-verl/blob/main/docs/verl-opd-reference-workload.md) ·
 [24-cell rollout-backend study](https://github.com/DaoyuanLi2816/mini-verl/blob/main/docs/benchmarks/rollout-runtime-v2.md).
 
+Across additional single-GPU architectures (`0.16.1.dev0`), the multi-GPU
+systems suite verified **Tesla T4** (14.6 GiB `sm_75`, auto `fp16`, 4/4 passed
+including 3B NF4 QLoRA GRPO at **3.45 GiB** reserved), **NVIDIA L4** (22.0 GiB
+`sm_89`, `bf16`, 5/5 passed including unquantized 3B BF16 Actor+Critic PPO at
+**6.67 GiB** and 7B NF4 QLoRA GRPO at **9.62 GiB**), and **NVIDIA A100-SXM4-80GB**
+(79.3 GiB `sm_80`, `bf16`, unquantized 7B BF16 GRPO and Actor+Critic PPO at
+**15.14 GiB** reserved with byte-exact resume, alongside honest diagnostics for
+Ampere `sm_80` NF4 OPD replay and Qwen2.5-3B/7B LM-head dimension guarding).
+[Multi-GPU single-GPU coverage](https://github.com/DaoyuanLi2816/mini-verl/blob/main/docs/hardware-planning.md#multi-gpu-single-gpu-measurements).
+
 For task outcomes, read the [calculator study](https://github.com/DaoyuanLi2816/mini-verl/blob/main/docs/benchmarking.md),
 [RecoveryBench](https://github.com/DaoyuanLi2816/mini-verl/blob/main/docs/recoverybench/recoverybench-v1.md),
 [Alignment Lab](https://github.com/DaoyuanLi2816/mini-verl/blob/main/docs/alignment-lab/alignment-lab-v1.md) and
