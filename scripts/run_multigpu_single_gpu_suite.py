@@ -103,7 +103,13 @@ def _git_head(repo_root: Path) -> str:
 
 
 def _miniverl_exe() -> str:
-    return str(Path(sys.executable).with_name("miniverl.exe" if os.name == "nt" else "miniverl"))
+    sibling = Path(sys.executable).with_name("miniverl.exe" if os.name == "nt" else "miniverl")
+    if sibling.is_file():
+        return str(sibling)
+    found = shutil.which("miniverl")
+    if found:
+        return found
+    raise FileNotFoundError("could not locate miniverl executable")
 
 
 def _clean_env() -> dict[str, str]:
