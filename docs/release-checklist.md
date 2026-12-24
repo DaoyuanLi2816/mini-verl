@@ -1,5 +1,10 @@
 # Release checklist
 
+## v0.17.1 development
+
+- [x] Advance the canonical development version to `0.17.1.dev0`, retaining
+  stable documentation and package artifacts on the immutable `v0.17.0` tag.
+
 ## v0.17.0 universal single-GPU release
 
 - [x] Preserve all 39 frozen scientific result/evidence JSON/JSONL files and v1/v2/v3/v4/v5 compiler identities.
@@ -9,8 +14,21 @@
 - [x] Archive reproducible multi-GPU single-GPU systems evidence (`benchmarks/multigpu-single-gpu-v1/`) for Tesla T4 (`4/4`), NVIDIA L4 (`5/5`), and A100-SXM4-80GB (`4/6` plus transparent diagnostics), with responsive desktop/mobile SVG coverage visuals passing the four-viewport Playwright browser gate.
 - [x] Require exact-release-SHA full WSL2 RTX 4080 candidate qualification, green CI, non-publishing release rehearsal, and same-byte OIDC publication before the stable tag ships.
 
-The exact publication run IDs and distribution hashes are added to the
-post-publication state record.
+Published on 2026-12-23 from `ca8017fac9f5c30cc254f37a45fef65132b9d7f3` via
+[full qualification](https://github.com/DaoyuanLi2816/mini-verl/actions/runs/51502201040),
+[rehearsal](https://github.com/DaoyuanLi2816/mini-verl/actions/runs/51512081717), and
+[OIDC release](https://github.com/DaoyuanLi2816/mini-verl/actions/runs/51513246583).
+
+Public distribution SHA-256:
+
+```text
+2d5aba464492bd1228650973305d69741ee24aa7d478e2e6ee80cc112b27ec15  miniverl-0.17.0-py3-none-any.whl
+e6dca294feb0963c9f3d4f68f73893cb3c279825a05c6a1fa2c6e4e1d8668ace  miniverl-0.17.0.tar.gz
+```
+
+[PyPI](https://pypi.org/project/miniverl/0.17.0/) and
+[GitHub Release](https://github.com/DaoyuanLi2816/mini-verl/releases/tag/v0.17.0)
+serve the same qualified distribution bytes (13 canonical release assets).
 
 ## v0.16.1 development
 

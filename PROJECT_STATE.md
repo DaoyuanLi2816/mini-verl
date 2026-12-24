@@ -6,10 +6,14 @@ current product and evidence state rather than repeating release history.
 
 Last updated: 2026-12-23.
 
-Canonical release state: releasing `v0.17.0`.
+Canonical release state: stable `v0.17.0` (`ca8017fac9f5c30cc254f37a45fef65132b9d7f3`), development `0.17.1.dev0`.
 
 ## Release state
 
+- v0.17.0 is published on PyPI and GitHub from exact-release-SHA full RTX 4080
+  qualification `51502201040` (attempt 1), non-publishing rehearsal `51512081717`,
+  and OIDC publication `51513246583` (13 assets). No distributions were rebuilt
+  for publication.
 - The v0.17 release broadens miniVERL to universal single-GPU NVIDIA CUDA
   training ("verl for a single GPU"), fixes Turing `sm_75` native BF16 detection,
   cuts unquantized PPO VRAM in half via `dtype_device`, fixes `bitsandbytes >= 0.50`
@@ -90,7 +94,7 @@ Canonical release state: releasing `v0.17.0`.
 
 ## Current product boundary
 
-Release `0.17.0` has a closed typed profile compiler: it retains v1/v2/v3/v4 and adds
+Development `0.17.1.dev0` has a closed typed profile compiler: it retains v1/v2/v3/v4 and adds
 `verl-rl-v0.9-single-gpu-v5`, native Hydra ingestion and deterministic sampling from verl
 `v0.9.0` at commit `483b8a009ba3a97563edee3a19887e4862b8094a`.
 It compiles PPO/GAE into phased one-GPU actor, critic, reference and reward

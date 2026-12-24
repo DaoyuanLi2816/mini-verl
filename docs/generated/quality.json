@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "release": "0.17.0",
-  "status": "candidate",
+  "status": "released",
   "quality_floor": "2,800+ tests and 80%+ combined line/branch coverage for v0.17.0",
   "local_validation": {
     "scope": "pre-release universal single-GPU head before v0.17.0 release commit",
@@ -55,10 +55,18 @@
     "distributed_execution_tested": false
   },
   "release_validation": {
-    "commit": "pending",
-    "gpu_coverage": "pending exact-release-SHA full qualification on WSL2 RTX 4080",
-    "status": "pending",
-    "scope": "same hosted candidate bytes must pass full GPU qualification, non-publishing gate and OIDC publication",
+    "commit": "ca8017fac9f5c30cc254f37a45fef65132b9d7f3",
+    "gpu_coverage": "exact-release-SHA full qualification on WSL2 RTX 4080; attempt 1",
+    "status": "published on PyPI and GitHub; public hashes, attestations, clean installation and all 13 assets verified",
+    "scope": "same hosted candidate bytes passed full GPU qualification, non-publishing gate and OIDC publication",
+    "qualification_url": "https://github.com/DaoyuanLi2816/mini-verl/actions/runs/51502201040",
+    "rehearsal_url": "https://github.com/DaoyuanLi2816/mini-verl/actions/runs/51512081717",
+    "publication_url": "https://github.com/DaoyuanLi2816/mini-verl/actions/runs/51513246583",
+    "wheel_sha256": "2d5aba464492bd1228650973305d69741ee24aa7d478e2e6ee80cc112b27ec15",
+    "sdist_sha256": "e6dca294feb0963c9f3d4f68f73893cb3c279825a05c6a1fa2c6e4e1d8668ace",
+    "hosted_cpu": {
+      "run_id": 51501916180
+    },
     "previous_release": {
       "version": "0.16.0",
       "commit": "7a6ad7d9fa6e05787dca1b950ba6706c36384382",
