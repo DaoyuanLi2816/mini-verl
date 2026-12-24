@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 440" width="880" height="440"
+     role="img" aria-labelledby="mv-mg-title mv-mg-desc">
+  <title id="mv-mg-title">miniVERL Single-GPU Multi-Architecture VRAM Coverage</title>
+  <desc id="mv-mg-desc">Peak reserved VRAM measured across Tesla T4 (fp16), RTX 4080 (bf16), NVIDIA L4 (bf16), and A100-80GB (bf16) from 0.6B to 7B PPO, GRPO, and OPD workloads.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#030711"/>
+      <stop offset="55%" stop-color="#0b132b"/>
+      <stop offset="100%" stop-color="#111d3a"/>
+    </linearGradient>
+    <linearGradient id="barCyan" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0ea5e9"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+    <linearGradient id="barIndigo" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#6366f1"/>
+      <stop offset="100%" stop-color="#818cf8"/>
+    </linearGradient>
+    <linearGradient id="barEmerald" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#34d399"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="0" y="0" width="880" height="440" rx="16" fill="url(#bg)"/>
+  <rect x="1" y="1" width="878" height="438" rx="15" fill="none" stroke="#1e293b" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <g font-family="Arial, sans-serif">
+    <text x="32" y="38" font-size="13.5" font-weight="700" fill="#7dd3fc">SINGLE-GPU SYSTEMS COVERAGE · 4 NVIDIA ARCHITECTURES (0.6B TO 7B)</text>
+    <text x="32" y="70" font-size="24" font-weight="800" fill="#f8fafc">One GPU, Any Tier: T4 · RTX 4080 · L4 · A100-80GB</text>
+    <text x="32" y="96" font-size="14" fill="#a9b8cf">Peak reserved VRAM (GiB) with byte-exact checkpoint resume · native FP16/BF16 auto-selection</text>
+  </g>
+
+  <!-- Clean baseline & tick marks (no vertical lines intersecting bar labels) -->
+  <g stroke="#334155" stroke-width="1.5">
+    <line x1="300" y1="376" x2="620" y2="376"/>
+    <line x1="300" y1="376" x2="300" y2="382"/>
+    <line x1="380" y1="376" x2="380" y2="382"/>
+    <line x1="460" y1="376" x2="460" y2="382"/>
+    <line x1="540" y1="376" x2="540" y2="382"/>
+    <line x1="620" y1="376" x2="620" y2="382"/>
+  </g>
+  <g font-family="Arial, sans-serif" font-size="13.5" fill="#94a3b8" text-anchor="middle">
+    <text x="300" y="399">0</text>
+    <text x="380" y="399">4</text>
+    <text x="460" y="399">8</text>
+    <text x="540" y="399">12</text>
+    <text x="620" y="399">16 GiB</text>
+  </g>
+
+  <!-- 6 Workload Rows (spacing 42px starting y=130) -->
+  <g font-family="Arial, sans-serif">
+    <!-- Row 1: 0.6B PPO/GRPO (1.50 GiB => 30px) -->
+    <text x="32" y="148" font-size="14.5" font-weight="700" fill="#f1f5f9">0.6B PPO &amp; GRPO (T4/4080/L4/A100)</text>
+    <rect x="300" y="132" width="30" height="22" rx="4" fill="url(#barCyan)"/>
+    <text x="342" y="148" font-size="14" font-weight="700" fill="#7dd3fc">1.50 GiB · FP16/BF16</text>
+
+    <!-- Row 2: 0.6B <- 1.7B OPD NF4 (3.03 GiB => 60.6px) -->
+    <text x="32" y="190" font-size="14.5" font-weight="700" fill="#f1f5f9">0.6B←1.7B OPD NF4 (T4 / L4)</text>
+    <rect x="300" y="174" width="60.6" height="22" rx="4" fill="url(#barCyan)"/>
+    <text x="372" y="190" font-size="14" font-weight="700" fill="#7dd3fc">3.03 GiB · exact resume</text>
+
+    <!-- Row 3: 3B QLoRA GRPO on T4 (3.45 GiB => 69px) -->
+    <text x="32" y="232" font-size="14.5" font-weight="700" fill="#f1f5f9">3B NF4 QLoRA GRPO (Tesla T4)</text>
+    <rect x="300" y="216" width="69" height="22" rx="4" fill="url(#barIndigo)"/>
+    <text x="380" y="232" font-size="14" font-weight="700" fill="#c7d2fe">3.45 GiB · FP16 · AdamW8bit</text>
+
+    <!-- Row 4: 3B BF16 Actor+Critic PPO on L4 (6.67 GiB => 133.4px) -->
+    <text x="32" y="274" font-size="14.5" font-weight="700" fill="#f1f5f9">3B BF16 Actor+Critic PPO (L4)</text>
+    <rect x="300" y="258" width="133.4" height="22" rx="4" fill="url(#barIndigo)"/>
+    <text x="444" y="274" font-size="14" font-weight="700" fill="#c7d2fe">6.67 GiB · unquantized</text>
+
+    <!-- Row 5: 7B NF4 QLoRA GRPO on L4 (9.62 GiB => 192.4px) -->
+    <text x="32" y="316" font-size="14.5" font-weight="700" fill="#f1f5f9">7B NF4 QLoRA GRPO (NVIDIA L4)</text>
+    <rect x="300" y="300" width="192.4" height="22" rx="4" fill="url(#barEmerald)"/>
+    <text x="504" y="316" font-size="14" font-weight="700" fill="#6ee7b7">9.62 GiB · AdamW8bit</text>
+
+    <!-- Row 6: 7B BF16 GRPO & Actor+Critic PPO on A100-80GB (15.14 GiB => 302.8px) -->
+    <text x="32" y="358" font-size="14.5" font-weight="700" fill="#ffffff">7B BF16 GRPO &amp; PPO (A100-80GB)</text>
+    <rect x="300" y="342" width="302.8" height="22" rx="4" fill="url(#barEmerald)"/>
+    <text x="614" y="358" font-size="14" font-weight="800" fill="#34d399">15.14 GiB</text>
+  </g>
+
+  <!-- Right callout cards (x=698..856, width=158 -> plenty of breathing room!) -->
+  <g font-family="Arial, sans-serif">
+    <rect x="698" y="124" width="156" height="76" rx="10" fill="#142342" stroke="#38bdf8" stroke-opacity="0.5"/>
+    <text x="712" y="148" font-size="13.5" font-weight="700" fill="#7dd3fc">Turing sm_75</text>
+    <text x="712" y="170" font-size="14" font-weight="800" fill="#f8fafc">Auto FP16</text>
+    <text x="712" y="190" font-size="13.5" fill="#cbd5e1">4/4 on T4</text>
+
+    <rect x="698" y="212" width="156" height="76" rx="10" fill="#1b1c48" stroke="#818cf8" stroke-opacity="0.5"/>
+    <text x="712" y="236" font-size="13.5" font-weight="700" fill="#c7d2fe">Offload Dtype</text>
+    <text x="712" y="258" font-size="14" font-weight="800" fill="#f8fafc">−50% PPO</text>
+    <text x="712" y="278" font-size="13.5" fill="#cbd5e1">3B &amp; 7B BF16</text>
+
+    <rect x="698" y="300" width="156" height="76" rx="10" fill="#0f2922" stroke="#34d399" stroke-opacity="0.5"/>
+    <text x="712" y="324" font-size="13.5" font-weight="700" fill="#6ee7b7">8-bit Resume</text>
+    <text x="712" y="346" font-size="14" font-weight="800" fill="#f8fafc">Byte-Exact</text>
+    <text x="712" y="366" font-size="13.5" fill="#cbd5e1">Zero pickle</text>
+  </g>
+
+  <!-- Footer -->
+  <text x="32" y="424" font-family="Arial, sans-serif" font-size="13.5" fill="#94a3b8">Source: benchmarks/multigpu-single-gpu-v1/{t4,l4,a100}.json · systems bounds only</text>
+</svg>

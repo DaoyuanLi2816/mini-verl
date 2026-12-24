@@ -100,6 +100,11 @@ PPO 分别训练 actor 和 critic；GRPO 使用分组奖励；OPD 在学生当�
 LM-head 维度防护拦截）。
 [多卡架构单卡实测矩阵](docs/hardware-planning.md#multi-gpu-single-gpu-measurements)。
 
+<picture>
+  <source media="(max-width: 760px)" srcset="docs/multigpu-single-gpu-v1-mobile.svg">
+  <img src="docs/multigpu-single-gpu-v1.svg" alt="在 Tesla T4、RTX 4080、NVIDIA L4 与 A100-80GB 四款单卡上从 0.6B 到 7B 的 PPO、GRPO、OPD 峰值显存实测与逐字节续训覆盖图。">
+</picture>
+
 任务效果见[计算器实验](docs/benchmarking.md)、
 [RecoveryBench](docs/recoverybench/recoverybench-v1.md)、
 [Alignment Lab](docs/alignment-lab/alignment-lab-v1.md) 和

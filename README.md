@@ -106,6 +106,11 @@ including 3B NF4 QLoRA GRPO at **3.45 GiB** reserved), **NVIDIA L4** (22.0 GiB
 Ampere `sm_80` NF4 OPD replay and Qwen2.5-3B/7B LM-head dimension guarding).
 [Multi-GPU single-GPU coverage](docs/hardware-planning.md#multi-gpu-single-gpu-measurements).
 
+<picture>
+  <source media="(max-width: 760px)" srcset="docs/multigpu-single-gpu-v1-mobile.svg">
+  <img src="docs/multigpu-single-gpu-v1.svg" alt="Peak reserved VRAM measured across Tesla T4 (fp16), RTX 4080 (bf16), NVIDIA L4 (bf16), and A100-80GB (bf16) from 0.6B to 7B PPO, GRPO, and OPD workloads with byte-exact checkpoint resume.">
+</picture>
+
 For task outcomes, read the [calculator study](docs/benchmarking.md),
 [RecoveryBench](docs/recoverybench/recoverybench-v1.md),
 [Alignment Lab](docs/alignment-lab/alignment-lab-v1.md) and
