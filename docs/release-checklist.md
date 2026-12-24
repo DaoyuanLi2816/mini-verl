@@ -1,5 +1,17 @@
 # Release checklist
 
+## v0.17.0 universal single-GPU release
+
+- [x] Preserve all 39 frozen scientific result/evidence JSON/JSONL files and v1/v2/v3/v4/v5 compiler identities.
+- [x] Check native hardware BF16 (`including_emulation=False`) so Turing `sm_75` selects native `float16`.
+- [x] Resolve CPU-staged CUDA role dtypes against CUDA (`dtype_device`), halving unquantized 3B/7B PPO peak VRAM.
+- [x] Fix `bitsandbytes >= 0.50` nested `_bnb_quant_state` checkpoint resume in `optimizer.safetensors` without pickle.
+- [x] Archive reproducible multi-GPU single-GPU systems evidence (`benchmarks/multigpu-single-gpu-v1/`) for Tesla T4 (`4/4`), NVIDIA L4 (`5/5`), and A100-SXM4-80GB (`4/6` plus transparent diagnostics), with responsive desktop/mobile SVG coverage visuals passing the four-viewport Playwright browser gate.
+- [x] Require exact-release-SHA full WSL2 RTX 4080 candidate qualification, green CI, non-publishing release rehearsal, and same-byte OIDC publication before the stable tag ships.
+
+The exact publication run IDs and distribution hashes are added to the
+post-publication state record.
+
 ## v0.16.1 development
 
 - [x] Advance the canonical development version to `0.16.1.dev0`, retaining

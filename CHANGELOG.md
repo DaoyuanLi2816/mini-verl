@@ -6,6 +6,10 @@ All notable changes to miniVERL are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-23
+
+### Universal single-GPU runtime and multi-architecture coverage
+
 - Broaden miniVERL positioning and diagnostics to universal single-GPU NVIDIA
   CUDA training ("verl for a single GPU") across consumer RTX, cloud T4/L4, and
   datacenter A100/H100 tiers, with universal VRAM tier reporting in `miniverl doctor`.
@@ -20,10 +24,11 @@ All notable changes to miniVERL are recorded here. The format follows
   extracting and restoring nested `_bnb_quant_state` tensors in
   `optimizer.safetensors` without pickle.
 - Add reproducible multi-GPU single-GPU verification harness
-  (`scripts/run_multigpu_single_gpu_suite.py`) and archived records in
+  (`scripts/run_multigpu_single_gpu_suite.py`), archived records in
   `benchmarks/multigpu-single-gpu-v1/` covering Tesla T4 (4/4 passed), NVIDIA L4
   (5/5 passed), and NVIDIA A100-SXM4-80GB (4/6 passed plus transparent `sm_80`
-  NF4 replay and Qwen2.5-3B/7B LM-head guard diagnostics).
+  NF4 replay and Qwen2.5-3B/7B LM-head guard diagnostics), and responsive
+  desktop/mobile 4-GPU VRAM coverage SVG charts.
 - Repair banner and chart label overlaps, add a mobile README banner, and keep
   figure text readable at its rendered documentation width.
 - Extend browser checks to README figures, every native SVG and untagged graphic
@@ -1311,7 +1316,8 @@ Same-tokenizer only; one trajectory per forward pass; `swap` unavailable for
 quantized models; only Qwen3 and Qwen2 architectures tested; single-seed GPU
 results. The full list is in `docs/limitations.md`.
 
-[Unreleased]: https://github.com/DaoyuanLi2816/mini-verl/compare/v0.16.0...HEAD
+[Unreleased]: https://github.com/DaoyuanLi2816/mini-verl/compare/v0.17.0...HEAD
+[0.17.0]: https://github.com/DaoyuanLi2816/mini-verl/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/DaoyuanLi2816/mini-verl/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/DaoyuanLi2816/mini-verl/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/DaoyuanLi2816/mini-verl/compare/v0.13.0...v0.14.0

@@ -6,9 +6,18 @@ current product and evidence state rather than repeating release history.
 
 Last updated: 2026-12-23.
 
-Canonical release state: stable `v0.16.0` (`7a6ad7d9fa6e05787dca1b950ba6706c36384382`), development `0.16.1.dev0`.
+Canonical release state: releasing `v0.17.0`.
 
 ## Release state
+
+- The v0.17 release broadens miniVERL to universal single-GPU NVIDIA CUDA
+  training ("verl for a single GPU"), fixes Turing `sm_75` native BF16 detection,
+  cuts unquantized PPO VRAM in half via `dtype_device`, fixes `bitsandbytes >= 0.50`
+  nested quant-state `AdamW8bit` checkpoint resume, and adds multi-architecture
+  single-GPU systems evidence across Tesla T4 (`4/4`), NVIDIA L4 (`5/5`), and
+  A100-SXM4-80GB (`4/6` plus transparent diagnostics) with desktop/mobile coverage SVGs.
+
+### Previous stable release: v0.16.0
 
 - The v0.16 work adds native pinned Hydra input and immutable v5 sampling
   semantics. Its 16-case audit has 14 successful compositions and 12 semantic
@@ -81,7 +90,7 @@ Canonical release state: stable `v0.16.0` (`7a6ad7d9fa6e05787dca1b950ba6706c3638
 
 ## Current product boundary
 
-Development `0.16.1.dev0` has a closed typed profile compiler: it retains v1/v2/v3/v4 and adds
+Release `0.17.0` has a closed typed profile compiler: it retains v1/v2/v3/v4 and adds
 `verl-rl-v0.9-single-gpu-v5`, native Hydra ingestion and deterministic sampling from verl
 `v0.9.0` at commit `483b8a009ba3a97563edee3a19887e4862b8094a`.
 It compiles PPO/GAE into phased one-GPU actor, critic, reference and reward
@@ -133,7 +142,7 @@ v0.8 environment/PPO artifact bridge is migration-only.
 | Qwen3 sampled-k1 PG | 32 prompts, 8 updates, exact interruption/resume, 3.1914 GiB peak reserved; no quality comparison |
 | SmolLM2-360M/1.7B direct GKD | 32 prompts, 8 updates, 1.4961 GiB peak reserved; exact resume, PEFT reload and materialized export passed |
 | Ubuntu 26.04 WSL2 | plan, bounded probe, rollout, teacher scoring, one update and PEFT reload measured on the same RTX 4080 |
-| Multi-GPU single-GPU systems suite (`0.16.1.dev0`) | Measured on Tesla T4 (`sm_75` `fp16`, 4/4 incl. 3B NF4 GRPO at 3.45 GiB), NVIDIA L4 (`sm_89` `bf16`, 5/5 incl. 3B BF16 PPO at 6.67 GiB & 7B NF4 GRPO at 9.62 GiB), and A100-SXM4-80GB (`sm_80` `bf16`, 7B BF16 GRPO/PPO at 15.14 GiB exact resume; 2 honest diagnostics archived in `benchmarks/multigpu-single-gpu-v1/`) |
+| Multi-GPU single-GPU systems suite (`v0.17.0`) | Measured on Tesla T4 (`sm_75` `fp16`, 4/4 incl. 3B NF4 GRPO at 3.45 GiB), NVIDIA L4 (`sm_89` `bf16`, 5/5 incl. 3B BF16 PPO at 6.67 GiB & 7B NF4 GRPO at 9.62 GiB), and A100-SXM4-80GB (`sm_80` `bf16`, 7B BF16 GRPO/PPO at 15.14 GiB exact resume; 2 honest diagnostics archived in `benchmarks/multigpu-single-gpu-v1/`) |
 | external alignment v1 | preregistered early stop: 0 selected checkpoints, teachers, continuation arms or final-test accesses |
 | distributed verl execution | not tested |
 

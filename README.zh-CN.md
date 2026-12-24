@@ -27,7 +27,7 @@
 云端 T4/L4 到数据中心 A100/H100 的单卡环境。沿用 verl 配置，本地训练、中断续跑，
 再把模型导出到下一步工作流。
 
-PyPI `v0.16.0` 是稳定版；`main` 为开发版。
+PyPI `v0.17.0` 是稳定版；`main` 为开发版。
 
 ## 第一次本地实验
 
@@ -91,7 +91,7 @@ PPO 分别训练 actor 和 critic；GRPO 使用分组奖励；OPD 在学生当�
 [工作负载与测量记录](docs/verl-opd-reference-workload.md) ·
 [24 组 rollout 后端测量](docs/benchmarks/rollout-runtime-v2.md)。
 
-在更多单卡架构上的实测（`0.16.1.dev0`）覆盖了 **Tesla T4**（14.6 GiB `sm_75`，自动
+在更多单卡架构上的实测（`v0.17.0`）覆盖了 **Tesla T4**（14.6 GiB `sm_75`，自动
 `fp16`，4/4 通过，含 3B NF4 QLoRA GRPO 峰值 **3.45 GiB**）、**NVIDIA L4**（22.0 GiB
 `sm_89`，`bf16`，5/5 通过，含未量化 3B BF16 Actor+Critic PPO 峰值 **6.67 GiB** 与
 7B NF4 QLoRA GRPO 峰值 **9.62 GiB**）以及 **NVIDIA A100-SXM4-80GB**（79.3 GiB

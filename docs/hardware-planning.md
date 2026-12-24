@@ -8,7 +8,7 @@ the settings you can adjust.
 ## Inspect the PPO/GRPO schedule
 
 The maintained release-qualification device for `v0.16.0` is one RTX 4080,
-complemented in `0.16.1.dev0` by bounded single-GPU systems runs across Tesla T4
+complemented in `v0.17.0` by bounded single-GPU systems runs across Tesla T4
 (Turing `sm_75`), NVIDIA L4 (Ada `sm_89`), and NVIDIA A100-SXM4-80GB (Ampere
 `sm_80`). For the PPO/GRPO workflow, `train local.yaml --dry-run --json` reports
 logical prompts, trajectories, actor updates and critic updates before model
@@ -20,10 +20,10 @@ the recipe.
 | GPU class | Architecture / precision | Measured coverage | Source evidence |
 | --- | --- | --- | --- |
 | 8–12 GB | unmeasured | unknown until measured for the exact recipe | `doctor`, token bounds, actual peak/retries |
-| 14.6 GB (`Tesla T4`) | Turing `sm_75` (`fp16` auto) | `0.16.1.dev0` suite: 0.6B PPO/GRPO, 0.6B/1.7B NF4 OPD, 3B NF4 QLoRA GRPO (4/4 exact resume) | [`benchmarks/multigpu-single-gpu-v1/t4.json`](https://github.com/DaoyuanLi2816/mini-verl/blob/main/benchmarks/multigpu-single-gpu-v1/t4.json) |
-| 16 GB (`RTX 4080`) | Ada `sm_89` (`bf16` auto) | `v0.16.0` maintainer release qualification + OPD/RecoveryBench/Alignment studies | exact-wheel release record and `inspect` |
-| 22.0 GB (`NVIDIA L4`) | Ada `sm_89` (`bf16` auto) | `0.16.1.dev0` suite: 0.6B PPO/GRPO/OPD, unquantized 3B BF16 PPO, 7B NF4 QLoRA GRPO (5/5 exact resume) | [`benchmarks/multigpu-single-gpu-v1/l4.json`](https://github.com/DaoyuanLi2816/mini-verl/blob/main/benchmarks/multigpu-single-gpu-v1/l4.json) |
-| 79.3 GB (`A100-SXM4-80GB`) | Ampere `sm_80` (`bf16` auto) | `0.16.1.dev0` suite: 0.6B PPO/GRPO, unquantized 7B BF16 GRPO & 7B BF16 PPO (4/6; see diagnostics below) | [`benchmarks/multigpu-single-gpu-v1/a100.json`](https://github.com/DaoyuanLi2816/mini-verl/blob/main/benchmarks/multigpu-single-gpu-v1/a100.json) |
+| 14.6 GB (`Tesla T4`) | Turing `sm_75` (`fp16` auto) | `v0.17.0` suite: 0.6B PPO/GRPO, 0.6B/1.7B NF4 OPD, 3B NF4 QLoRA GRPO (4/4 exact resume) | [`benchmarks/multigpu-single-gpu-v1/t4.json`](https://github.com/DaoyuanLi2816/mini-verl/blob/main/benchmarks/multigpu-single-gpu-v1/t4.json) |
+| 16 GB (`RTX 4080`) | Ada `sm_89` (`bf16` auto) | maintainer release qualification + OPD/RecoveryBench/Alignment studies | exact-wheel release record and `inspect` |
+| 22.0 GB (`NVIDIA L4`) | Ada `sm_89` (`bf16` auto) | `v0.17.0` suite: 0.6B PPO/GRPO/OPD, unquantized 3B BF16 PPO, 7B NF4 QLoRA GRPO (5/5 exact resume) | [`benchmarks/multigpu-single-gpu-v1/l4.json`](https://github.com/DaoyuanLi2816/mini-verl/blob/main/benchmarks/multigpu-single-gpu-v1/l4.json) |
+| 79.3 GB (`A100-SXM4-80GB`) | Ampere `sm_80` (`bf16` auto) | `v0.17.0` suite: 0.6B PPO/GRPO, unquantized 7B BF16 GRPO & 7B BF16 PPO (4/6; see diagnostics below) | [`benchmarks/multigpu-single-gpu-v1/a100.json`](https://github.com/DaoyuanLi2816/mini-verl/blob/main/benchmarks/multigpu-single-gpu-v1/a100.json) |
 
 Measurements include the model/revision, algorithm, role strategy, token bounds,
 package versions and GPU so you can compare them to your setup. Check native
@@ -34,7 +34,7 @@ trainable critic separate from a frozen teacher.
 
 ## Multi-GPU single-GPU measurements
 
-Development `0.16.1.dev0` adds a reproducible single-GPU multi-architecture
+Release `v0.17.0` adds a reproducible single-GPU multi-architecture
 systems harness
 ([`scripts/run_multigpu_single_gpu_suite.py`](https://github.com/DaoyuanLi2816/mini-verl/blob/main/scripts/run_multigpu_single_gpu_suite.py))
 run in isolated subprocesses on Linux (`torch 2.14.1+cu130`, `transformers 5.24.1`,
@@ -62,7 +62,7 @@ task-quality or distributed-execution claims.
 | A100-80GB (79.3 GiB) | OPD Qwen3-0.6B ← 1.7B | `bf16` / NF4 | 2.23 / 3.03 GiB | no (`sm_80` replay) | diagnostic |
 | A100-80GB (79.3 GiB) | OPD Qwen2.5-3B ← 7B | `bf16` / none | — | — | guard (`151936 vs 152064`) |
 
-### Runtime fixes validated by this matrix (`0.16.1.dev0`)
+### Runtime fixes validated by this matrix (`v0.17.0`)
 
 1. **Native hardware BF16 detection (`sm_75` FP16 fallback).** `dtype: auto` now
    checks `torch.cuda.is_bf16_supported(including_emulation=False)`, avoiding

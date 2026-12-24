@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-  <source media="(max-width: 760px)" srcset="https://raw.githubusercontent.com/DaoyuanLi2816/mini-verl/main/docs/banner-mobile.svg">
-  <img src="https://raw.githubusercontent.com/DaoyuanLi2816/mini-verl/main/docs/banner.svg" alt="miniVERL — verl for a single GPU" width="880">
+  <source media="(max-width: 760px)" srcset="https://raw.githubusercontent.com/DaoyuanLi2816/mini-verl/v0.17.0/docs/banner-mobile.svg">
+  <img src="https://raw.githubusercontent.com/DaoyuanLi2816/mini-verl/v0.17.0/docs/banner.svg" alt="miniVERL — verl for a single GPU" width="880">
   </picture>
 </p>
 
@@ -11,7 +11,7 @@
 [![Build](https://github.com/DaoyuanLi2816/mini-verl/actions/workflows/build.yml/badge.svg)](https://github.com/DaoyuanLi2816/mini-verl/actions/workflows/build.yml)
 [![PyPI](https://img.shields.io/pypi/v/miniverl.svg)](https://pypi.org/project/miniverl/)
 [![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-blue)](https://www.python.org)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](https://github.com/DaoyuanLi2816/mini-verl/blob/main/LICENSE)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](https://github.com/DaoyuanLi2816/mini-verl/blob/v0.17.0/LICENSE)
 
 </div>
 
@@ -19,7 +19,7 @@
   <a href="https://pypi.org/project/miniverl/"><strong>PyPI</strong></a> ·
   <a href="https://daoyuanli2816.github.io/mini-verl/"><strong>Stable docs</strong></a> ·
   <a href="https://daoyuanli2816.github.io/mini-verl/dev/">Development docs</a> ·
-  <a href="https://github.com/DaoyuanLi2816/mini-verl/blob/main/README.zh-CN.md">中文</a>
+  <a href="https://github.com/DaoyuanLi2816/mini-verl/blob/v0.17.0/README.zh-CN.md">中文</a>
 </p>
 
 **verl for a single GPU.**
@@ -28,7 +28,7 @@ Run PPO, GRPO and on-policy distillation on one NVIDIA GPU — from consumer RTX
 cards and cloud T4/L4 instances to datacenter A100/H100 GPUs. Bring your verl
 configs, train locally, pick up interrupted runs and export your models.
 
-PyPI `v0.16.0` is stable; `main` is development.
+PyPI `v0.17.0` is stable; `main` is development.
 
 ## Your first local experiment
 
@@ -42,7 +42,7 @@ miniverl run --example hydra-ppo --bind reward.provider=target_length --run-id l
 ```
 
 This Qwen3-0.6B example trains with a simple length reward. Inspect it in
-`rewards.jsonl`, or follow the [five-minute workflow](https://github.com/DaoyuanLi2816/mini-verl/blob/main/docs/for-verl-users.md)
+`rewards.jsonl`, or follow the [five-minute workflow](https://github.com/DaoyuanLi2816/mini-verl/blob/v0.17.0/docs/for-verl-users.md)
 to use GRPO, resume training and export an adapter.
 
 Already have a verl experiment? Bring its config tree and Hydra overrides:
@@ -53,8 +53,8 @@ miniverl run --verl-config-path /path/to/verl/trainer/config \
   algorithm.adv_estimator=grpo actor_rollout_ref.rollout.n=8 trainer.n_gpus_per_node=8
 ```
 
-The [direct-config guide](https://github.com/DaoyuanLi2816/mini-verl/blob/main/docs/direct-verl-config.md) walks through binding your
-data and reward function. The [single-GPU guide](https://github.com/DaoyuanLi2816/mini-verl/blob/main/docs/single-gpu-guide.md)
+The [direct-config guide](https://github.com/DaoyuanLi2816/mini-verl/blob/v0.17.0/docs/direct-verl-config.md) walks through binding your
+data and reward function. The [single-GPU guide](https://github.com/DaoyuanLi2816/mini-verl/blob/v0.17.0/docs/single-gpu-guide.md)
 helps you choose a model and memory settings. Install extras add training,
 Hydra or quantization dependencies; choose the CUDA PyTorch build separately.
 
@@ -62,12 +62,12 @@ Hydra or quantization dependencies; choose the CUDA PyTorch build separately.
 
 | You want to… | Start here | Take away |
 | --- | --- | --- |
-| **Train with rewards** | [PPO / GRPO walkthrough](https://github.com/DaoyuanLi2816/mini-verl/blob/main/docs/for-verl-users.md) | A trained adapter, reward logs and resumable checkpoints |
-| **Distill a teacher** | [OPD quickstart](https://github.com/DaoyuanLi2816/mini-verl/blob/main/docs/opd-quickstart.md) | A student trained on its own rollouts with teacher feedback |
-| **Move to a larger setup** | [Export and hand off](https://github.com/DaoyuanLi2816/mini-verl/blob/main/docs/verl-opd-scaleout.md) | PEFT, Parquet and config files, plus a report of remaining setup |
+| **Train with rewards** | [PPO / GRPO walkthrough](https://github.com/DaoyuanLi2816/mini-verl/blob/v0.17.0/docs/for-verl-users.md) | A trained adapter, reward logs and resumable checkpoints |
+| **Distill a teacher** | [OPD quickstart](https://github.com/DaoyuanLi2816/mini-verl/blob/v0.17.0/docs/opd-quickstart.md) | A student trained on its own rollouts with teacher feedback |
+| **Move to a larger setup** | [Export and hand off](https://github.com/DaoyuanLi2816/mini-verl/blob/v0.17.0/docs/verl-opd-scaleout.md) | PEFT, Parquet and config files, plus a report of remaining setup |
 
 SFT, DPO and offline KD are also available through native recipes.
-[Hardware planning](https://github.com/DaoyuanLi2816/mini-verl/blob/main/docs/hardware-planning.md) helps fit a workload to your GPU.
+[Hardware planning](https://github.com/DaoyuanLi2816/mini-verl/blob/v0.17.0/docs/hardware-planning.md) helps fit a workload to your GPU.
 
 ## What a run gives you
 
@@ -79,8 +79,8 @@ SFT, DPO and offline KD are also available through native recipes.
 ## How it works
 
 <picture>
-  <source media="(max-width: 760px)" srcset="https://raw.githubusercontent.com/DaoyuanLi2816/mini-verl/main/docs/verl-local-runtime-mobile.svg">
-  <img src="https://raw.githubusercontent.com/DaoyuanLi2816/mini-verl/main/docs/verl-local-runtime.svg" alt="One GPU runs rollout, reward, reference, teacher and update phases in sequence, then exports models and data with a readiness report.">
+  <source media="(max-width: 760px)" srcset="https://raw.githubusercontent.com/DaoyuanLi2816/mini-verl/v0.17.0/docs/verl-local-runtime-mobile.svg">
+  <img src="https://raw.githubusercontent.com/DaoyuanLi2816/mini-verl/v0.17.0/docs/verl-local-runtime.svg" alt="One GPU runs rollout, reward, reference, teacher and update phases in sequence, then exports models and data with a readiness report.">
 </picture>
 
 Actor, critic, reference, reward and teacher roles share the GPU in phases.
@@ -93,10 +93,10 @@ On an RTX 4080, the Qwen3-0.6B/1.7B OPD workload completed eight updates over
 32 distinct prompts at **3.1914 GiB** peak reserved VRAM. An interruption after
 update four reproduced byte-identical trajectories, adapter and optimizer
 tensors on resume. The SmolLM2-360M/1.7B workload used **1.4961 GiB**.
-[Workload and measurements](https://github.com/DaoyuanLi2816/mini-verl/blob/main/docs/verl-opd-reference-workload.md) ·
-[24-cell rollout-backend study](https://github.com/DaoyuanLi2816/mini-verl/blob/main/docs/benchmarks/rollout-runtime-v2.md).
+[Workload and measurements](https://github.com/DaoyuanLi2816/mini-verl/blob/v0.17.0/docs/verl-opd-reference-workload.md) ·
+[24-cell rollout-backend study](https://github.com/DaoyuanLi2816/mini-verl/blob/v0.17.0/docs/benchmarks/rollout-runtime-v2.md).
 
-Across additional single-GPU architectures (`0.16.1.dev0`), the multi-GPU
+Across additional single-GPU architectures (`v0.17.0`), the multi-GPU
 systems suite verified **Tesla T4** (14.6 GiB `sm_75`, auto `fp16`, 4/4 passed
 including 3B NF4 QLoRA GRPO at **3.45 GiB** reserved), **NVIDIA L4** (22.0 GiB
 `sm_89`, `bf16`, 5/5 passed including unquantized 3B BF16 Actor+Critic PPO at
@@ -104,25 +104,25 @@ including 3B NF4 QLoRA GRPO at **3.45 GiB** reserved), **NVIDIA L4** (22.0 GiB
 (79.3 GiB `sm_80`, `bf16`, unquantized 7B BF16 GRPO and Actor+Critic PPO at
 **15.14 GiB** reserved with byte-exact resume, alongside honest diagnostics for
 Ampere `sm_80` NF4 OPD replay and Qwen2.5-3B/7B LM-head dimension guarding).
-[Multi-GPU single-GPU coverage](https://github.com/DaoyuanLi2816/mini-verl/blob/main/docs/hardware-planning.md#multi-gpu-single-gpu-measurements).
+[Multi-GPU single-GPU coverage](https://github.com/DaoyuanLi2816/mini-verl/blob/v0.17.0/docs/hardware-planning.md#multi-gpu-single-gpu-measurements).
 
 <picture>
-  <source media="(max-width: 760px)" srcset="https://raw.githubusercontent.com/DaoyuanLi2816/mini-verl/main/docs/multigpu-single-gpu-v1-mobile.svg">
-  <img src="https://raw.githubusercontent.com/DaoyuanLi2816/mini-verl/main/docs/multigpu-single-gpu-v1.svg" alt="Peak reserved VRAM measured across Tesla T4 (fp16), RTX 4080 (bf16), NVIDIA L4 (bf16), and A100-80GB (bf16) from 0.6B to 7B PPO, GRPO, and OPD workloads with byte-exact checkpoint resume.">
+  <source media="(max-width: 760px)" srcset="https://raw.githubusercontent.com/DaoyuanLi2816/mini-verl/v0.17.0/docs/multigpu-single-gpu-v1-mobile.svg">
+  <img src="https://raw.githubusercontent.com/DaoyuanLi2816/mini-verl/v0.17.0/docs/multigpu-single-gpu-v1.svg" alt="Peak reserved VRAM measured across Tesla T4 (fp16), RTX 4080 (bf16), NVIDIA L4 (bf16), and A100-80GB (bf16) from 0.6B to 7B PPO, GRPO, and OPD workloads with byte-exact checkpoint resume.">
 </picture>
 
-For task outcomes, read the [calculator study](https://github.com/DaoyuanLi2816/mini-verl/blob/main/docs/benchmarking.md),
-[RecoveryBench](https://github.com/DaoyuanLi2816/mini-verl/blob/main/docs/recoverybench/recoverybench-v1.md),
-[Alignment Lab](https://github.com/DaoyuanLi2816/mini-verl/blob/main/docs/alignment-lab/alignment-lab-v1.md) and
-[External Alignment Gate](https://github.com/DaoyuanLi2816/mini-verl/blob/main/docs/alignment-external/alignment-external-v1.md).
+For task outcomes, read the [calculator study](https://github.com/DaoyuanLi2816/mini-verl/blob/v0.17.0/docs/benchmarking.md),
+[RecoveryBench](https://github.com/DaoyuanLi2816/mini-verl/blob/v0.17.0/docs/recoverybench/recoverybench-v1.md),
+[Alignment Lab](https://github.com/DaoyuanLi2816/mini-verl/blob/v0.17.0/docs/alignment-lab/alignment-lab-v1.md) and
+[External Alignment Gate](https://github.com/DaoyuanLi2816/mini-verl/blob/v0.17.0/docs/alignment-external/alignment-external-v1.md).
 These include negative and mixed results, with their original data and scope.
 
 ## About and compatibility
 
 miniVERL is an independent Apache-2.0 project for single-GPU NVIDIA CUDA
 training. It supports documented verl configuration profiles; model fit
-depends on GPU memory and workload. See the [compatibility matrix](https://github.com/DaoyuanLi2816/mini-verl/blob/main/docs/compatibility.md)
-for supported upstream versions and semantics, and [limitations](https://github.com/DaoyuanLi2816/mini-verl/blob/main/docs/limitations.md)
+depends on GPU memory and workload. See the [compatibility matrix](https://github.com/DaoyuanLi2816/mini-verl/blob/v0.17.0/docs/compatibility.md)
+for supported upstream versions and semantics, and [limitations](https://github.com/DaoyuanLi2816/mini-verl/blob/v0.17.0/docs/limitations.md)
 for hardware coverage, scientific scope and the distributed-execution boundary.
 
 ## Development
@@ -134,5 +134,5 @@ python -m pip install -e ".[dev,train]"
 pytest -q -m "not gpu and not network"
 ```
 
-[Contributing](https://github.com/DaoyuanLi2816/mini-verl/blob/main/CONTRIBUTING.md) · [Changelog](https://github.com/DaoyuanLi2816/mini-verl/blob/main/CHANGELOG.md) ·
-[Citation](https://github.com/DaoyuanLi2816/mini-verl/blob/main/CITATION.cff) · [Security](https://github.com/DaoyuanLi2816/mini-verl/blob/main/SECURITY.md) · [License](https://github.com/DaoyuanLi2816/mini-verl/blob/main/LICENSE)
+[Contributing](https://github.com/DaoyuanLi2816/mini-verl/blob/v0.17.0/CONTRIBUTING.md) · [Changelog](https://github.com/DaoyuanLi2816/mini-verl/blob/v0.17.0/CHANGELOG.md) ·
+[Citation](https://github.com/DaoyuanLi2816/mini-verl/blob/v0.17.0/CITATION.cff) · [Security](https://github.com/DaoyuanLi2816/mini-verl/blob/v0.17.0/SECURITY.md) · [License](https://github.com/DaoyuanLi2816/mini-verl/blob/v0.17.0/LICENSE)

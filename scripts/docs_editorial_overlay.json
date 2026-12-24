@@ -27,7 +27,7 @@
     },
     "docs/hardware-planning.md": {
       "before": "f7a9f29cea84a1f95e29a39ddca87b4fee29627223c4550716786fcbb01a432d",
-      "after": "24abc2925bd4d3acd3e0005e25176e3d29b30c1a87cdc5d68242f15a09522a83"
+      "after": "9ab37524858ae90ea78bbf73220b6651f8155bb722bc326e78dd76051a54e5cf"
     },
     "docs/index.md": {
       "before": "89255f70192fbf435af8066bc410d85df98a52a8ebc825b49683dd240aa753e2",
@@ -35,7 +35,7 @@
     },
     "docs/limitations.md": {
       "before": "f382b3d0eb2f4a710a9580dae9b6556ea5e87f308c5d0160638682705cc80b3f",
-      "after": "85927d89a4ef79d0ca98fa3a65dbb7fc82a3d47f4f15689fe0848fbbf944f6e4"
+      "after": "7e6327d99ead66f711d1c69bb3f08962ecddb3cde2f1c3e22d303dfe0488708c"
     },
     "docs/local-rl-workflow.md": {
       "before": "dafcbef9badfe5bae4476d17b776bd0ea9ecbfd99d95bc5e233938873f9278ab",
@@ -51,7 +51,7 @@
     },
     "docs/single-gpu-guide.md": {
       "before": "ea2ee267cf6e3ade9c297e0880d3b0b1057bfa904782fa407ec5e02073d59d7f",
-      "after": "8dc6ba0629f2b308ce6fb5ebf576143fdcdac9d09bcaff9e9c5afefd4d10012f"
+      "after": "0b1b1b64b0a0fbcabb1d7a2cd8671e5abed025d3f93773bb9ca4eaedaff6566f"
     },
     "docs/smollm2-opd-workload.md": {
       "before": "1f06ee7aeca58649412ea53e0c24fbf378b00616f055bd7c65af15d66e90835f",

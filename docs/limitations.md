@@ -26,7 +26,7 @@ figures include the published calculator runs, hardware probes and
 RecoveryBench v1 plus Alignment Lab v1. Their source artifacts, methods and caveats are linked from
 the corresponding sections below.
 
-In addition, `0.16.1.dev0` adds bounded multi-GPU single-GPU systems runs
+In addition, `v0.17.0` adds bounded multi-GPU single-GPU systems runs
 (`benchmarks/multigpu-single-gpu-v1/`) executed on Linux (CPython 3.13.18,
 torch 2.14.1+cu130, transformers 5.24.1, peft 0.22.0, bitsandbytes 0.51.0,
 driver 580.82.07) across **Tesla T4** (14.56 GiB, `sm_75`, `fp16`), **NVIDIA L4**
@@ -62,8 +62,8 @@ Legacy `over_sample_rate` has no execution consumer at the pin, and V1 ignores
 `max_num_gen_batches`; neither is a working retry control. Filtered runs keep a
 cycle-start checkpoint so interruption replays the entire collection/update unit.
 
-PPO and GRPO release qualification (`v0.16.0`) measures update integrity,
-memory, resume and handoff on the RTX 4080; `0.16.1.dev0` extends bounded
+PPO and GRPO release qualification measures update integrity,
+memory, resume and handoff on the RTX 4080; `v0.17.0` extends bounded
 systems checks to Tesla T4 (`sm_75`), NVIDIA L4 (`sm_89`), and A100-SXM4-80GB
 (`sm_80`) up to unquantized 7B BF16 PPO/GRPO. Their bounded length reward is a
 systems workload, not task-quality evidence. Unmeasured VRAM classes (such as

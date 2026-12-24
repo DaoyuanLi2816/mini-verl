@@ -28,7 +28,7 @@ Run PPO, GRPO and on-policy distillation on one NVIDIA GPU — from consumer RTX
 cards and cloud T4/L4 instances to datacenter A100/H100 GPUs. Bring your verl
 configs, train locally, pick up interrupted runs and export your models.
 
-PyPI `v0.16.0` is stable; `main` is development.
+PyPI `v0.17.0` is stable; `main` is development.
 
 ## Your first local experiment
 
@@ -96,7 +96,7 @@ tensors on resume. The SmolLM2-360M/1.7B workload used **1.4961 GiB**.
 [Workload and measurements](docs/verl-opd-reference-workload.md) ·
 [24-cell rollout-backend study](docs/benchmarks/rollout-runtime-v2.md).
 
-Across additional single-GPU architectures (`0.16.1.dev0`), the multi-GPU
+Across additional single-GPU architectures (`v0.17.0`), the multi-GPU
 systems suite verified **Tesla T4** (14.6 GiB `sm_75`, auto `fp16`, 4/4 passed
 including 3B NF4 QLoRA GRPO at **3.45 GiB** reserved), **NVIDIA L4** (22.0 GiB
 `sm_89`, `bf16`, 5/5 passed including unquantized 3B BF16 Actor+Critic PPO at
