@@ -6,11 +6,11 @@ current product and evidence state rather than repeating release history.
 
 Last updated: 2026-12-24.
 
-Canonical release state: stable `v0.17.0` (`ca8017fac9f5c30cc254f37a45fef65132b9d7f3`), development `0.17.1.dev0`.
+Canonical release state: releasing `v0.18.0`.
 
-## Current development (`0.17.1.dev0`, preparing `v0.18.0`)
+## Release state
 
-- Adds all six universal single-GPU RL / `verl v0.10.0` pillars on development `main` while preserving profiles `v1`–`v5` and all 39 frozen historical benchmark files byte-identically:
+- The v0.18 release ships all six universal single-GPU RL / `verl v0.10.0` pillars while preserving profiles `v1`–`v5` and all 39 frozen historical benchmark files byte-identically:
   1. Managed localhost vLLM RL rollout (`logprob_source="hf_recompute"`, `sleep_mode`, explicit `--model` fix, `rollout_logprobs_mismatch`) and chunked `selected_token_log_probs` (`14.24x` peak log-prob VRAM reduction on L4).
   2. Immutable `verl-rl-v0.10-single-gpu-v6` profile (`direct_v6.py`) with DAPO (asymmetric clip + overlong shaping), chunked-exact GSPO, CISPO, and `forward_kl_topk_tail`.
   3. `miniverl scale-out` cluster launch generator + FP32-verified `miniverl export-merged` standalone HF checkpoint exporter.
@@ -18,7 +18,7 @@ Canonical release state: stable `v0.17.0` (`ca8017fac9f5c30cc254f37a45fef65132b9
   5. Expanded `ArchitectureAdapter` (`Llama`, `Mistral`, `Gemma2/3`, `Qwen3Moe`, `Olmoe`), optional `PairJudgeRewardProvider`, `canifinetune` VRAM advisor, and 3 turnkey Colab notebooks (`notebooks/`).
   6. Archived live NVIDIA L4 (22.03 GiB) evidence: `benchmarks/rlvr-v018-v1/l4-gsm8k-rlvr-vllm-v018.json` (`2.52x` vLLM RL speedup, `14.24x` chunked log-prob VRAM savings, 3-arm GSM8K RLVR + `export-merged` + `scale-out`) and `benchmarks/multigpu-single-gpu-v1/l4-multiarch-v018.json` (5/6 architectures passed + transparent Gemma 3 BF16 KL guard finding).
 
-## Release state
+### Previous stable release: v0.17.0
 
 - v0.17.0 is published on PyPI and GitHub from exact-release-SHA full RTX 4080
   qualification `51502201040` (attempt 1), non-publishing rehearsal `51512081717`,
@@ -104,8 +104,10 @@ Canonical release state: stable `v0.17.0` (`ca8017fac9f5c30cc254f37a45fef65132b9
 
 ## Current product boundary
 
-Development `0.17.1.dev0` has a closed typed profile compiler: it retains v1/v2/v3/v4 and adds
-`verl-rl-v0.9-single-gpu-v5`, native Hydra ingestion and deterministic sampling from verl
+Release `0.18.0` has a closed typed profile compiler: it retains v1/v2/v3/v4/v5 and adds
+`verl-rl-v0.10-single-gpu-v6`, DAPO/GSPO/CISPO objectives, managed localhost vLLM RL rollout,
+`miniverl scale-out`, `miniverl export-merged`, and multi-turn `SimpleInteraction` plugins
+alongside native Hydra ingestion and deterministic sampling from verl
 `v0.9.0` at commit `483b8a009ba3a97563edee3a19887e4862b8094a`.
 It compiles PPO/GAE into phased one-GPU actor, critic, reference and reward
 roles. The critic is independently trainable and owns its optimizer, schedule,
@@ -157,6 +159,7 @@ v0.8 environment/PPO artifact bridge is migration-only.
 | SmolLM2-360M/1.7B direct GKD | 32 prompts, 8 updates, 1.4961 GiB peak reserved; exact resume, PEFT reload and materialized export passed |
 | Ubuntu 26.04 WSL2 | plan, bounded probe, rollout, teacher scoring, one update and PEFT reload measured on the same RTX 4080 |
 | Multi-GPU single-GPU systems suite (`v0.17.0`) | Measured on Tesla T4 (`sm_75` `fp16`, 4/4 incl. 3B NF4 GRPO at 3.45 GiB), NVIDIA L4 (`sm_89` `bf16`, 5/5 incl. 3B BF16 PPO at 6.67 GiB & 7B NF4 GRPO at 9.62 GiB), and A100-SXM4-80GB (`sm_80` `bf16`, 7B BF16 GRPO/PPO at 15.14 GiB exact resume; 2 honest diagnostics archived in `benchmarks/multigpu-single-gpu-v1/`) |
+| Live NVIDIA L4 RLVR + vLLM RL + multi-arch (`v0.18.0`) | `benchmarks/rlvr-v018-v1/l4-gsm8k-rlvr-vllm-v018.json` (`2.52x` vLLM RL speedup, `14.24x` chunked log-prob VRAM reduction, 3-arm GSM8K GRPO/Dr.GRPO/DAPO+GSPO + `export-merged` + `scale-out`) and `benchmarks/multigpu-single-gpu-v1/l4-multiarch-v018.json` (5/6 architectures passed + transparent Gemma 3 BF16 KL guard finding) |
 | external alignment v1 | preregistered early stop: 0 selected checkpoints, teachers, continuation arms or final-test accesses |
 | distributed verl execution | not tested |
 

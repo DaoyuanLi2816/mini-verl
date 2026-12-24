@@ -1,24 +1,24 @@
 {
   "schema_version": 2,
-  "release": "0.17.0",
-  "status": "released",
-  "quality_floor": "2,800+ tests and 80%+ combined line/branch coverage for v0.17.0",
+  "release": "0.18.0",
+  "status": "candidate",
+  "quality_floor": "2,800+ tests and 80%+ combined line/branch coverage for v0.18.0",
   "local_validation": {
-    "scope": "pre-release universal single-GPU head before v0.17.0 release commit",
-    "commit": "de45cc85647f9eac897f3f1dc2511e65a0339299",
-    "commit_relationship": "pre-release source tree prior to v0.17.0 release-state metadata sync",
-    "measured_at": "2026-12-23T22:22:07Z",
-    "platform": "Windows 11",
-    "python": "CPython 3.10.11",
+    "scope": "pre-release v0.18.0 six-pillar head before v0.18.0 release commit",
+    "commit": "85c6cdd3d88adc313bfc189c27e7f88bd6e9e7ca",
+    "commit_relationship": "pre-release source tree prior to v0.18.0 release-state metadata sync",
+    "measured_at": "2026-12-24T08:44:10Z",
+    "platform": "Ubuntu Linux (hosted GitHub Actions cpu ml job 51547523902)",
+    "python": "CPython 3.12",
     "coverage_mode": "branch",
     "cpu_non_gpu_non_network": {
-      "passed": 2813,
-      "skipped": 10,
-      "deselected": 57,
-      "combined_coverage_percent": 82.15,
-      "line_coverage_percent": 85.26,
-      "branch_coverage_percent": 72.60,
-      "skip_reason": "Windows symlink privilege and POSIX-only tests"
+      "passed": 2836,
+      "skipped": 59,
+      "deselected": 18,
+      "combined_coverage_percent": 81.51,
+      "line_coverage_percent": 84.63,
+      "branch_coverage_percent": 72.01,
+      "skip_reason": "pinned verl checkout (covered by dedicated bridge workflow), Playwright browser tests (covered by dedicated docs workflow), Windows-only junction/alias tests, optional langdetect"
     },
     "gpu": {
       "passed": 10,
@@ -30,13 +30,13 @@
       "skipped": 0
     },
     "pinned_upstream_conformance": {
-      "scope": "included in full CPU suite",
+      "scope": "dedicated pinned verl bridge workflow 51547523777",
       "tag": "v0.9.0",
       "ordering_and_group_filter_tests": 10
     },
     "docs_visual": {
       "viewports": 4,
-      "rendered_svg_instances": 56,
+      "rendered_svg_instances": 60,
       "manually_inspected": true
     }
   },
@@ -55,24 +55,16 @@
     "distributed_execution_tested": false
   },
   "release_validation": {
-    "commit": "ca8017fac9f5c30cc254f37a45fef65132b9d7f3",
-    "gpu_coverage": "exact-release-SHA full qualification on WSL2 RTX 4080; attempt 1",
-    "status": "published on PyPI and GitHub; public hashes, attestations, clean installation and all 13 assets verified",
-    "scope": "same hosted candidate bytes passed full GPU qualification, non-publishing gate and OIDC publication",
-    "qualification_url": "https://github.com/DaoyuanLi2816/mini-verl/actions/runs/51502201040",
-    "rehearsal_url": "https://github.com/DaoyuanLi2816/mini-verl/actions/runs/51512081717",
-    "publication_url": "https://github.com/DaoyuanLi2816/mini-verl/actions/runs/51513246583",
-    "wheel_sha256": "2d5aba464492bd1228650973305d69741ee24aa7d478e2e6ee80cc112b27ec15",
-    "sdist_sha256": "e6dca294feb0963c9f3d4f68f73893cb3c279825a05c6a1fa2c6e4e1d8668ace",
-    "hosted_cpu": {
-      "run_id": 51501916180
-    },
+    "commit": "pending",
+    "gpu_coverage": "pending exact-release-SHA full qualification on WSL2 RTX 4080",
+    "status": "pending",
+    "scope": "same hosted candidate bytes must pass full GPU qualification, non-publishing gate and OIDC publication",
     "previous_release": {
-      "version": "0.16.0",
-      "commit": "7a6ad7d9fa6e05787dca1b950ba6706c36384382",
-      "qualification_url": "https://github.com/DaoyuanLi2816/mini-verl/actions/runs/34579023220",
-      "rehearsal_url": "https://github.com/DaoyuanLi2816/mini-verl/actions/runs/34679933372",
-      "publication_url": "https://github.com/DaoyuanLi2816/mini-verl/actions/runs/34680345232"
+      "version": "0.17.0",
+      "commit": "ca8017fac9f5c30cc254f37a45fef65132b9d7f3",
+      "qualification_url": "https://github.com/DaoyuanLi2816/mini-verl/actions/runs/51502201040",
+      "rehearsal_url": "https://github.com/DaoyuanLi2816/mini-verl/actions/runs/51512081717",
+      "publication_url": "https://github.com/DaoyuanLi2816/mini-verl/actions/runs/51513246583"
     }
   }
 }

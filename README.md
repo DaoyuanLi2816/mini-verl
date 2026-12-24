@@ -28,7 +28,7 @@ Run PPO, GRPO and on-policy distillation on one NVIDIA GPU — from consumer RTX
 cards and cloud T4/L4 instances to datacenter A100/H100 GPUs. Bring your verl
 configs, train locally, pick up interrupted runs and export your models.
 
-PyPI `v0.17.0` is stable; `main` is development.
+PyPI `v0.18.0` is stable; `main` is development.
 
 ## Your first local experiment
 

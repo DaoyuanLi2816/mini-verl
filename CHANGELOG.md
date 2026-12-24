@@ -6,6 +6,8 @@ All notable changes to miniVERL are recorded here. The format follows
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-24
+
 ### Fast single-GPU RL, verl v0.10.0 alignment, research ergonomics & scale-out
 
 - **Managed localhost vLLM rollout for RL & chunked selected-token log-probs**:
@@ -1334,7 +1336,8 @@ Same-tokenizer only; one trajectory per forward pass; `swap` unavailable for
 quantized models; only Qwen3 and Qwen2 architectures tested; single-seed GPU
 results. The full list is in `docs/limitations.md`.
 
-[Unreleased]: https://github.com/DaoyuanLi2816/mini-verl/compare/v0.17.0...HEAD
+[Unreleased]: https://github.com/DaoyuanLi2816/mini-verl/compare/v0.18.0...HEAD
+[0.18.0]: https://github.com/DaoyuanLi2816/mini-verl/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/DaoyuanLi2816/mini-verl/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/DaoyuanLi2816/mini-verl/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/DaoyuanLi2816/mini-verl/compare/v0.14.0...v0.15.0

@@ -1,5 +1,18 @@
 # Release checklist
 
+## v0.18.0 fast single-GPU RL, verl v0.10.0 alignment & scale-out release
+
+- [x] Preserve all 39 frozen scientific result/evidence JSON/JSONL files and immutable v1/v2/v3/v4/v5 compiler identities.
+- [x] Unlock managed localhost vLLM rollout for `run.mode=rl` (`logprob_source="hf_recompute"`, `sleep_mode`, explicit `--model` fix, `rollout_logprobs_mismatch` diagnostics) while keeping PG-k1 direct GKD fail-closed, and add chunked `selected_token_log_probs` (`14.24x` peak log-prob VRAM reduction at 1,024 tokens, `max |diff| = 0.0`).
+- [x] Add immutable `verl-rl-v0.10-single-gpu-v6` profile (`src/miniverl/bridge/direct_v6.py`) with DAPO (asymmetric clip + soft overlong shaping), chunked-exact GSPO, CISPO, and `forward_kl_topk_tail`.
+- [x] Add `miniverl scale-out` cluster launch generator and FP32-verified `miniverl export-merged` standalone HF checkpoint exporter.
+- [x] Add zero-core-dependency W&B / TensorBoard trackers, `SimpleInteraction` multi-turn plugin API with automatic observation loss masking, `CountdownEnvironment`, `verl`-compatible GSM8K/Countdown RLVR verifiers, expanded 7-architecture `ArchitectureAdapter`, optional `PairJudgeRewardProvider`, `canifinetune` VRAM advisor, and 3 turnkey Colab notebooks (`notebooks/`).
+- [x] Archive reproducible live NVIDIA L4 (22.03 GiB) evidence (`benchmarks/rlvr-v018-v1/l4-gsm8k-rlvr-vllm-v018.json`, `benchmarks/multigpu-single-gpu-v1/l4-multiarch-v018.json`) and responsive desktop/mobile SVGs passing the 60-SVG four-viewport Playwright browser gate.
+- [x] Require exact-release-SHA full WSL2 RTX 4080 candidate qualification (attempt 1), green CI, non-publishing release rehearsal, and same-byte OIDC publication before the stable tag ships.
+
+The exact publication run IDs and distribution hashes are added to the
+post-publication state record.
+
 ## v0.17.1 development
 
 - [x] Advance the canonical development version to `0.17.1.dev0`, retaining
