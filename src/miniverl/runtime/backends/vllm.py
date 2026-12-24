@@ -49,6 +49,14 @@ _QUALIFIED_VLLM_VERSION = "0.28.0"
 _BACKEND_VERSION = f"vllm-{_QUALIFIED_VLLM_VERSION}-cudagraph-direct-gkd-v2"
 
 
+def _resolve_vllm_dtype(dtype: str) -> str:
+    if dtype in {"bfloat16", "float16"}:
+        return dtype
+    from miniverl.utils.gpu import native_bf16_supported
+
+    return "bfloat16" if native_bf16_supported() else "float16"
+
+
 def build_vllm_server_command(
     *,
     python_executable: str,
@@ -58,11 +66,18 @@ def build_vllm_server_command(
     memory_fraction: float,
     max_model_len: int,
     wsl_compatibility: bool,
+    dtype: str = "bfloat16",
+    max_lora_rank: int = 64,
+    enable_sleep_mode: bool = False,
+    enforce_eager: bool = False,
+    offline: bool = True,
+    include_logprobs_mode: bool = True,
 ) -> tuple[list[str], dict[str, str]]:
-    """Build the pinned, localhost-only command without importing vLLM."""
+    """Build the localhost-only managed vLLM command without importing vLLM."""
 
     if host != "127.0.0.1":
         raise ValueError("the managed vLLM server may bind only to localhost")
+    resolved_dtype = _resolve_vllm_dtype(dtype)
     command = [
         python_executable,
         "-m",
@@ -73,7 +88,7 @@ def build_vllm_server_command(
         "--port",
         str(port),
         "--dtype",
-        "bfloat16",
+        resolved_dtype,
         "--max-model-len",
         str(max_model_len),
         "--gpu-memory-utilization",
@@ -82,21 +97,32 @@ def build_vllm_server_command(
         "--return-tokens-as-token-ids",
         "--generation-config",
         "vllm",
-        "--logprobs-mode",
-        "raw_logprobs",
-        "--enable-lora",
-        "--max-lora-rank",
-        "64",
-        "--max-loras",
-        "1",
-        "--max-cpu-loras",
-        "2",
     ]
+    if include_logprobs_mode:
+        command.extend(["--logprobs-mode", "raw_logprobs"])
+    if enable_sleep_mode:
+        command.append("--enable-sleep-mode")
+    if enforce_eager:
+        command.append("--enforce-eager")
+    command.extend(
+        [
+            "--enable-lora",
+            "--max-lora-rank",
+            str(max_lora_rank),
+            "--max-loras",
+            "1",
+            "--max-cpu-loras",
+            "2",
+        ]
+    )
     environment = {
         "VLLM_ALLOW_RUNTIME_LORA_UPDATING": "True",
-        "TRANSFORMERS_OFFLINE": "1",
-        "HF_HUB_OFFLINE": "1",
     }
+    if offline:
+        environment["TRANSFORMERS_OFFLINE"] = "1"
+        environment["HF_HUB_OFFLINE"] = "1"
+    if enable_sleep_mode:
+        environment["VLLM_SERVER_DEV_MODE"] = "1"
     if wsl_compatibility:
         # vLLM 0.28's V2 runner requires UVA, which WSL2 does not expose, and
         # the FlashInfer sampler JIT requires a system nvcc installation.
@@ -224,6 +250,19 @@ def _resolve_model_snapshot(model_id: str, revision: str | None) -> Path:
     return snapshot
 
 
+def _supports_logprobs_mode_flag(version_str: str) -> bool:
+    """vLLM added ``--logprobs-mode raw_logprobs`` starting in 0.10.x+."""
+    parts: list[int] = []
+    for piece in version_str.split(".")[:2]:
+        digits = "".join(ch for ch in piece if ch.isdigit())
+        if not digits:
+            return True
+        parts.append(int(digits))
+    if len(parts) < 2:
+        return True
+    return (parts[0], parts[1]) >= (0, 10)
+
+
 class _Manager(Protocol):
     def start(self) -> None: ...
     def load_adapter(self, name: str, path: Path) -> None: ...
@@ -249,9 +288,13 @@ class _VLLMServerManager:
         self.base_url = f"http://{config.host}:{self.port}"
         self.process: subprocess.Popen[bytes] | None = None
         self._log_handle: Any | None = None
+        self._sleeping = False
+        self.installed_version: str | None = None
 
     def start(self) -> None:
         if self.process is not None and self.process.poll() is None:
+            if self._sleeping:
+                self.wake_up()
             return
         if platform.system() != "Linux":
             raise RuntimeError("the qualified vLLM rollout backend requires Linux or WSL2")
@@ -261,10 +304,12 @@ class _VLLMServerManager:
             raise RuntimeError(
                 "rollout.backend=vllm requires `pip install miniverl[rollout-vllm]`"
             ) from exc
-        if installed != _QUALIFIED_VLLM_VERSION:
+        if not self.config.allow_unpinned_version and installed != _QUALIFIED_VLLM_VERSION:
             raise RuntimeError(
-                f"qualified vLLM version is {_QUALIFIED_VLLM_VERSION}, found {installed}"
+                f"qualified vLLM version is {_QUALIFIED_VLLM_VERSION}, found {installed} "
+                "(set rollout.engine.allow_unpinned_version=true to allow other vLLM releases)"
             )
+        self.installed_version = installed
         self.port = _free_local_port(self.config.host)
         self.base_url = f"http://{self.config.host}:{self.port}"
         command, additions = build_vllm_server_command(
@@ -275,6 +320,12 @@ class _VLLMServerManager:
             memory_fraction=self.config.memory_fraction,
             max_model_len=self.max_model_len,
             wsl_compatibility=_is_wsl(),
+            dtype=self.config.dtype,
+            max_lora_rank=self.config.max_lora_rank,
+            enable_sleep_mode=self.config.sleep_mode,
+            enforce_eager=self.config.enforce_eager,
+            offline=self.config.offline,
+            include_logprobs_mode=_supports_logprobs_mode_flag(installed),
         )
         environment = os.environ.copy()
         environment.update(additions)
@@ -309,6 +360,7 @@ class _VLLMServerManager:
                 )
                 if not isinstance(models, dict) or not isinstance(models.get("data"), list):
                     raise RuntimeError("managed vLLM model inventory is invalid")
+                self._sleeping = False
                 return
             except RuntimeError:
                 time.sleep(0.1)
@@ -317,6 +369,28 @@ class _VLLMServerManager:
             f"managed vLLM did not become healthy within "
             f"{self.config.startup_timeout_seconds:g} seconds"
         )
+
+    def sleep(self, level: int = 1) -> None:
+        if self.process is None or self.process.poll() is not None or self._sleeping:
+            return
+        _json_request(
+            self.base_url,
+            f"/sleep?level={level}",
+            payload={},
+            timeout=self.config.request_timeout_seconds,
+        )
+        self._sleeping = True
+
+    def wake_up(self) -> None:
+        if self.process is None or self.process.poll() is not None or not self._sleeping:
+            return
+        _json_request(
+            self.base_url,
+            "/wake_up",
+            payload={},
+            timeout=self.config.request_timeout_seconds,
+        )
+        self._sleeping = False
 
     def load_adapter(self, name: str, path: Path) -> None:
         _json_request(
@@ -363,6 +437,7 @@ class _VLLMServerManager:
                             )
                         process.wait(timeout=10)
         finally:
+            self._sleeping = False
             if self._log_handle is not None:
                 self._log_handle.close()
                 self._log_handle = None
@@ -433,7 +508,7 @@ class VLLMGenerationBackend:
             backend_version=self.backend_version,
             supports_greedy=True,
             supports_seeded_sampling=True,
-            supports_sampled_token_logprobs=False,
+            supports_sampled_token_logprobs=(self.engine_config.logprob_source == "hf_recompute"),
             supports_text_stops=True,
             reproducibility=ReproducibilityClass.DETERMINISTIC_GREEDY,
         )
@@ -555,7 +630,10 @@ class VLLMGenerationBackend:
             seen.add(request.request_id)
             if request.expected_policy_identity != self._active_identity:
                 raise RuntimeError("generation request policy identity is stale")
-            if request.need_sampled_token_logprobs:
+            if (
+                request.need_sampled_token_logprobs
+                and self.engine_config.logprob_source != "hf_recompute"
+            ):
                 raise RuntimeError(
                     "vLLM sampled-token logprobs are not qualified for PG; use direct GKD"
                 )
@@ -579,7 +657,7 @@ class VLLMGenerationBackend:
         if request.stop_sequences:
             payload["stop"] = list(request.stop_sequences)
         raw = self.manager.complete(payload)
-        output = parse_vllm_completion(raw, need_logprobs=False)
+        output = parse_vllm_completion(raw, need_logprobs=request.need_sampled_token_logprobs)
         request_id = raw.get("id")
         return _CompletedRequest(
             request=request,
@@ -628,9 +706,20 @@ class VLLMGenerationBackend:
         if self._state is BackendLifecycleState.CLOSED:
             raise RuntimeError("generation backend is closed")
         started = time.perf_counter()
-        self.manager.close()
-        self._server_adapter_name = None
+        slept = False
+        if self.engine_config.sleep_mode:
+            sleep_fn = getattr(self.manager, "sleep", None)
+            if callable(sleep_fn):
+                try:
+                    sleep_fn(1)
+                    slept = True
+                except RuntimeError:
+                    slept = False
+        if not slept:
+            self.manager.close()
+            self._server_adapter_name = None
         self._state = BackendLifecycleState.QUIESCED
+        self._lifecycle["sleep_mode_active"] = slept
         self._lifecycle["teardown_seconds"] = time.perf_counter() - started
 
     def close(self) -> None:

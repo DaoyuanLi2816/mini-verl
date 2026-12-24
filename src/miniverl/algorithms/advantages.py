@@ -175,3 +175,41 @@ def gae_advantage_return(
         # them in policy/value aggregation.
         advantages = _masked_whiten(raw_advantages, response_mask)
     return AdvantageOutput(advantages=advantages, returns=returns)
+
+
+def dapo_overlong_reward_penalty(
+    response_lengths: Sequence[int] | torch.Tensor,
+    *,
+    max_response_length: int,
+    buffer_len: int,
+    penalty_factor: float = 1.0,
+) -> torch.Tensor:
+    """Soft overlong punishment from DAPO (Eq. 13) / verl overlong_buffer.
+
+    Returns a non-positive float32 tensor of shape ``[batch]``:
+    - ``0.0`` when ``length <= max_response_length - buffer_len``
+    - linearly interpolated ``-penalty_factor * (length - expected_len) / buffer_len``
+      inside the buffer window ``(expected_len, max_response_length]``
+    - ``-penalty_factor`` when ``length > max_response_length``.
+    """
+    if max_response_length < 1:
+        raise ValueError(f"max_response_length must be >= 1, got {max_response_length}")
+    if buffer_len < 0:
+        raise ValueError(f"buffer_len must be >= 0, got {buffer_len}")
+    if buffer_len > max_response_length:
+        raise ValueError(
+            f"buffer_len ({buffer_len}) cannot exceed max_response_length ({max_response_length})"
+        )
+    if penalty_factor < 0.0:
+        raise ValueError(f"penalty_factor must be non-negative, got {penalty_factor}")
+
+    lengths = (
+        response_lengths.to(torch.float32)
+        if isinstance(response_lengths, torch.Tensor)
+        else torch.tensor(list(response_lengths), dtype=torch.float32)
+    )
+    if buffer_len == 0 or penalty_factor == 0.0:
+        return torch.zeros_like(lengths, dtype=torch.float32)
+    expected_len = float(max_response_length - buffer_len)
+    exceed = (lengths - expected_len).clamp(min=0.0, max=float(buffer_len))
+    return -float(penalty_factor) * (exceed / float(buffer_len))

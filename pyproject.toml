@@ -78,6 +78,14 @@ bridge = ["pyarrow>=15", "numpy>=1.24"]
 rollout-vllm = [
   "vllm==0.28.0; platform_system == 'Linux'",
 ]
+tracking = [
+  "wandb>=0.17",
+  "tensorboard>=2.15",
+]
+ecosystem = [
+  "canifinetune>=0.5.0",
+  "pairjudge>=0.4.0",
+]
 # External alignment benchmarks. Deliberately separate from the core and from
 # [train]: a plain `pip install miniverl` must not pull in dataset tooling,
 # judge models or a network client. The judge models themselves are ordinary

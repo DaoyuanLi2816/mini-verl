@@ -235,6 +235,78 @@ class CausalLMBackend(ABC):
                 return _torch.zeros((0, self.vocab_size), dtype=_torch.float32)
             return _torch.cat(outputs, dim=0)
 
+    def selected_token_log_probs_with_raw(
+        self,
+        token_ids: Sequence[int],
+        positions: Sequence[int],
+        target_token_ids: Sequence[int],
+        *,
+        temperature: float = 1.0,
+        chunk_size: int = 256,
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        """Return ``(scaled_log_probs, raw_log_probs)`` at ``positions`` in chunks.
+
+        Projects hidden states in slices of ``chunk_size`` and uses fused
+        negative cross-entropy so peak vocabulary memory stays ``O(chunk_size * V)``
+        instead of materializing a full ``[len(positions), V]`` logit tensor.
+        Returns two 1-D CPU float32 tensors aligned with ``target_token_ids``.
+        """
+        import torch as _torch
+        import torch.nn.functional as _f
+
+        if len(positions) != len(target_token_ids):
+            raise ValueError(
+                f"positions ({len(positions)}) and target_token_ids ({len(target_token_ids)}) "
+                "must have equal length"
+            )
+        if temperature <= 0.0:
+            raise ValueError(f"temperature must be positive, got {temperature}")
+        if chunk_size < 1:
+            raise ValueError(f"chunk_size must be >= 1, got {chunk_size}")
+        if not positions:
+            empty = _torch.zeros((0,), dtype=_torch.float32)
+            return empty, empty
+
+        with _torch.no_grad():
+            hidden = self.hidden_states_at(token_ids, positions, with_grad=False)
+            targets = _torch.tensor(list(target_token_ids), dtype=_torch.long, device=hidden.device)
+            scaled_chunks: list[_torch.Tensor] = []
+            raw_chunks: list[_torch.Tensor] = []
+            need_scaled = abs(temperature - 1.0) > 1e-12
+            for start in range(0, hidden.shape[0], chunk_size):
+                end = min(start + chunk_size, hidden.shape[0])
+                logits = self.project(hidden[start:end]).to(_torch.float32)
+                chunk_targets = targets[start:end]
+                raw_lp = (-_f.cross_entropy(logits, chunk_targets, reduction="none")).cpu()
+                raw_chunks.append(raw_lp)
+                if need_scaled:
+                    scaled_lp = (
+                        -_f.cross_entropy(logits / temperature, chunk_targets, reduction="none")
+                    ).cpu()
+                    scaled_chunks.append(scaled_lp)
+                else:
+                    scaled_chunks.append(raw_lp)
+            return _torch.cat(scaled_chunks, dim=0), _torch.cat(raw_chunks, dim=0)
+
+    def selected_token_log_probs(
+        self,
+        token_ids: Sequence[int],
+        positions: Sequence[int],
+        target_token_ids: Sequence[int],
+        *,
+        temperature: float = 1.0,
+        chunk_size: int = 256,
+    ) -> torch.Tensor:
+        """Compute per-position ``log p(target | prefix)`` in O(chunk_size * V) VRAM."""
+        scaled, _ = self.selected_token_log_probs_with_raw(
+            token_ids,
+            positions,
+            target_token_ids,
+            temperature=temperature,
+            chunk_size=chunk_size,
+        )
+        return scaled
+
     def hidden_states_at_batch(
         self,
         batch: PaddedTrajectoryBatch,

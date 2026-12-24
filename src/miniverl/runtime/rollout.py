@@ -419,6 +419,12 @@ class PromptDatasetRolloutRuntime:
                         "PG rollout requested sampled-token log-probabilities but the backend "
                         "did not return exactly one value per response token"
                     )
+                if (
+                    self.config.backend is RolloutBackendKind.VLLM
+                    and self.config.engine.logprob_source == "hf_recompute"
+                ):
+                    metadata["vllm_sampler_log_probs"] = list(output.logprobs)
+                    metadata["actor_rollout_logprob_source"] = "vllm_sampler_pending_recompute"
                 metadata["actor_rollout_log_probs"] = list(output.logprobs)
                 metadata["actor_rollout_policy_version"] = policy_version
             trajectories.append(

@@ -14,6 +14,7 @@ from miniverl.losses.chunked import (
     BucketedTargetProvider,
     ExactTargetProvider,
     VerlPGK1TargetProvider,
+    VerlTopKTailTargetProvider,
     VerlTopKTargetProvider,
 )
 from miniverl.losses.exact import exact_teacher_entropy
@@ -120,6 +121,14 @@ class LocalTeacherScorer(TeacherScorer):
                         loss_max_clamp=self.loss.loss_max_clamp,
                     )
                     if self.loss.mode is LossMode.VERL_FORWARD_KL_TOPK
+                    else VerlTopKTailTargetProvider(
+                        topk_indices=torch.zeros(0, 1, dtype=torch.long),
+                        topk_log_probs=torch.zeros(0, 1),
+                        tail_epsilon=self.loss.tail_epsilon,
+                        log_prob_min_clamp=self.loss.log_prob_min_clamp,
+                        loss_max_clamp=self.loss.loss_max_clamp,
+                    )
+                    if self.loss.mode is LossMode.VERL_FORWARD_KL_TOPK_TAIL
                     else BucketedTargetProvider(
                         topk_indices=torch.zeros(0, 1, dtype=torch.long),
                         topk_log_probs=torch.zeros(0, 1),
@@ -333,6 +342,14 @@ class LocalTeacherScorer(TeacherScorer):
                 loss_max_clamp=self.loss.loss_max_clamp,
             )
             if self.loss.mode is LossMode.VERL_FORWARD_KL_TOPK
+            else VerlTopKTailTargetProvider(
+                topk_indices=topk_indices,
+                topk_log_probs=topk_log_probs,
+                tail_epsilon=self.loss.tail_epsilon,
+                log_prob_min_clamp=self.loss.log_prob_min_clamp,
+                loss_max_clamp=self.loss.loss_max_clamp,
+            )
+            if self.loss.mode is LossMode.VERL_FORWARD_KL_TOPK_TAIL
             else BucketedTargetProvider(
                 topk_indices=topk_indices,
                 topk_log_probs=topk_log_probs,
@@ -376,9 +393,13 @@ class LocalTeacherScorer(TeacherScorer):
                 "verl-v0.8.0-forward-kl-topk-v1"
                 if self.loss.mode is LossMode.VERL_FORWARD_KL_TOPK
                 else (
-                    "verl-v0.8-pg-k1-v1"
-                    if self.loss.mode in {LossMode.VERL_PG_K1, LossMode.VERL_PG_K1_REWARDED}
-                    else "miniverl-native-v1"
+                    "verl-v0.10.0-forward-kl-topk-tail-v1"
+                    if self.loss.mode is LossMode.VERL_FORWARD_KL_TOPK_TAIL
+                    else (
+                        "verl-v0.8-pg-k1-v1"
+                        if self.loss.mode in {LossMode.VERL_PG_K1, LossMode.VERL_PG_K1_REWARDED}
+                        else "miniverl-native-v1"
+                    )
                 )
             ),
             "top_k": (

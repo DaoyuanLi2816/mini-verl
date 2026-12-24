@@ -1194,8 +1194,12 @@ def verl_run_command(
                 or rollout_backend
             ):
                 raise ConfigError("Hydra input cannot be combined with native recipe/plan options")
-            if profile not in {"verl-opd-v0.8-single-gpu-v1", "verl-rl-v0.9-single-gpu-v5"}:
-                raise ConfigError("native Hydra selects the versioned v5 profile")
+            if profile not in {
+                "verl-opd-v0.8-single-gpu-v1",
+                "verl-rl-v0.9-single-gpu-v5",
+                "verl-rl-v0.10-single-gpu-v6",
+            }:
+                raise ConfigError("native Hydra selects the versioned v5 or v6 profile")
             if resume is not None and resume_from is not None:
                 raise ConfigError("--resume and --resume-from are mutually exclusive")
             from miniverl.bridge.hydra import compose_verl
@@ -1243,7 +1247,11 @@ def verl_run_command(
                     resume_from=resume_from,
                     offline=offline,
                     approved_reward_sha256=trust_reward_code,
-                    profile="verl-rl-v0.9-single-gpu-v5",
+                    profile=(
+                        "verl-rl-v0.10-single-gpu-v6"
+                        if profile == "verl-rl-v0.10-single-gpu-v6"
+                        else "verl-rl-v0.9-single-gpu-v5"
+                    ),
                     composition=composed.provenance,
                 )
             if as_json:
@@ -1269,9 +1277,14 @@ def verl_run_command(
                 raise ConfigError("choose --example ppo/grpo/hydra-ppo/hydra-grpo or source inputs")
             source_path = str(Path(__file__).parent / "resources" / f"verl_direct_{example}.yaml")
         if source_path is not None:
-            if profile not in {"verl-opd-v0.8-single-gpu-v1", "verl-rl-v0.9-single-gpu-v4"}:
+            if profile not in {
+                "verl-opd-v0.8-single-gpu-v1",
+                "verl-rl-v0.9-single-gpu-v4",
+                "verl-rl-v0.9-single-gpu-v5",
+                "verl-rl-v0.10-single-gpu-v6",
+            }:
                 raise ConfigError(
-                    "positional RL input selects v4; use import-verl for historical RL compiler profiles"
+                    "positional RL input selects v4/v5/v6; use import-verl for historical RL compiler profiles"
                 )
             if resume is not None and resume_from is not None:
                 raise ConfigError("--resume and --resume-from are mutually exclusive")
@@ -1289,6 +1302,16 @@ def verl_run_command(
                 )
             from miniverl.bridge.direct_runtime import execute_direct
 
+            selected_profile = (
+                profile
+                if profile
+                in {
+                    "verl-rl-v0.9-single-gpu-v4",
+                    "verl-rl-v0.9-single-gpu-v5",
+                    "verl-rl-v0.10-single-gpu-v6",
+                }
+                else "verl-rl-v0.9-single-gpu-v4"
+            )
             direct = execute_direct(
                 Path(source_path),
                 bindings=bindings,
@@ -1299,6 +1322,7 @@ def verl_run_command(
                 resume_from=resume_from,
                 offline=offline,
                 approved_reward_sha256=trust_reward_code,
+                profile=selected_profile,
             )
             if as_json:
                 _emit_json(direct)
@@ -2050,6 +2074,126 @@ def export_verl_command(
     console.print(f"  profile {_esc(report['profile'])}")
     console.print("  launchable: false")
     console.print("  distributed execution: not tested")
+
+
+@app.command("scale-out")
+def scale_out_command(
+    out: Path = typer.Option(..., "--out", help="Output directory for cluster launch bundle."),
+    run: Optional[Path] = typer.Option(None, "--run", help="Completed miniVERL run directory."),
+    config: Optional[Path] = typer.Option(
+        None, "--config", help="Validated miniVERL RL recipe YAML."
+    ),
+    gpus: int = typer.Option(8, "--gpus", min=1, help="GPUs per cluster node."),
+    nodes: int = typer.Option(1, "--nodes", min=1, help="Number of cluster nodes."),
+    tp: Optional[int] = typer.Option(None, "--tp", min=1, help="Rollout tensor parallel size."),
+    strategy: str = typer.Option(
+        "fsdp2", "--strategy", help="verl backend: fsdp2, fsdp, or megatron."
+    ),
+    rollout_engine: str = typer.Option(
+        "vllm", "--rollout-engine", help="Cluster rollout engine: vllm or sglang."
+    ),
+    target_verl: str = typer.Option("v0.10.0", "--target-verl", help="Target upstream verl tag."),
+    model_path: Optional[str] = typer.Option(
+        None, "--model-path", help="Optional cluster/merged HF model path override."
+    ),
+    custom_reward_path: Optional[str] = typer.Option(
+        None, "--custom-reward-path", help="Optional verl custom_reward_function.path."
+    ),
+    custom_reward_name: str = typer.Option(
+        "compute_score", "--custom-reward-name", help="Reward function name."
+    ),
+    scale_batch_with_gpus: bool = typer.Option(
+        False, "--scale-batch-with-gpus", help="Multiply train_batch_size by total cluster GPUs."
+    ),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON."),
+) -> None:
+    """Generate a ready-to-adapt multi-GPU/multi-node verl cluster launch bundle."""
+    try:
+        from typing import cast
+
+        from miniverl.bridge.scaleout import generate_scaleout_bundle
+
+        if strategy not in {"fsdp2", "fsdp", "megatron"}:
+            raise ConfigError(
+                f"unsupported --strategy {strategy!r}; choose fsdp2, fsdp, or megatron"
+            )
+        if rollout_engine not in {"vllm", "sglang"}:
+            raise ConfigError(
+                f"unsupported --rollout-engine {rollout_engine!r}; choose vllm or sglang"
+            )
+        report = generate_scaleout_bundle(
+            out=out,
+            run=run,
+            config_path=config,
+            gpus_per_node=gpus,
+            nodes=nodes,
+            tensor_parallel=tp,
+            strategy=cast(Any, strategy),
+            rollout_engine=cast(Any, rollout_engine),
+            target_verl=target_verl,
+            model_path=model_path,
+            custom_reward_path=custom_reward_path,
+            custom_reward_name=custom_reward_name,
+            scale_batch_with_gpus=scale_batch_with_gpus,
+        )
+    except (MiniVerlError, OSError) as exc:
+        _fail(exc)
+        return
+    if as_json:
+        _emit_json({"written": str(out), **report})
+        return
+    console.print(f"[green]cluster scale-out bundle written[/green] {_esc(out)}")
+    console.print(f"  script  {_esc(out / 'run_verl_cluster.sh')}")
+    console.print(
+        f"  target  verl {_esc(target_verl)} ({nodes}x{gpus} GPUs, {strategy}, {rollout_engine})"
+    )
+
+
+@app.command("export-merged")
+def export_merged_command(
+    run: Path = typer.Option(..., "--run", help="Source miniVERL HF run directory."),
+    out: Path = typer.Option(
+        ..., "--out", help="Destination standalone Hugging Face model directory."
+    ),
+    checkpoint: Optional[Path] = typer.Option(
+        None, "--checkpoint", help="Specific checkpoint directory (defaults to latest)."
+    ),
+    dtype: str = typer.Option(
+        "bfloat16", "--dtype", help="Output weight dtype: bfloat16, float16, or float32."
+    ),
+    verify_atol: Optional[float] = typer.Option(
+        None, "--verify-atol", help="Optional max abs logit tolerance for merge check."
+    ),
+    offline: bool = typer.Option(
+        False, "--offline", help="Load base snapshot from local cache only."
+    ),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON."),
+) -> None:
+    """Safely merge a trained LoRA/QLoRA checkpoint in FP32 into a standalone HF model."""
+    try:
+        from miniverl.models.adapter_io import export_merged_hf
+
+        manifest, target = export_merged_hf(
+            run,
+            out,
+            checkpoint=checkpoint,
+            output_dtype=dtype,
+            verify_atol=verify_atol,
+            local_files_only=offline,
+        )
+    except (MiniVerlError, OSError) as exc:
+        _fail(exc)
+        return
+    if as_json:
+        _emit_json({"written": str(target), **manifest})
+        return
+    ver = manifest["verification"]
+    console.print(f"[green]merged HF checkpoint exported[/green] {_esc(target)}")
+    console.print(
+        f"  dtype={_esc(ver['output_dtype'])} "
+        f"fp32_diff={ver['fp32_max_abs_logit_diff']:.3e} "
+        f"output_diff={ver['output_max_abs_logit_diff']:.3e}"
+    )
 
 
 @bridge_app.command("materialize")

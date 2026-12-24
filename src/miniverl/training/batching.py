@@ -102,6 +102,20 @@ class _ConcatenatedTargetProvider:
         parts = self._pieces(start, end, placeholder, entropy=True)
         return torch.cat(parts) if parts else placeholder.new_zeros((0,), dtype=torch.float32)
 
+    def prepare_for_hidden(
+        self,
+        hidden_states: torch.Tensor,
+        lm_head: object,
+        chunk_size: int,
+    ) -> None:
+        """Delegate chunked precomputation (e.g. GSPO sequence ratio) per trajectory."""
+        for index, provider in enumerate(self.providers):
+            prepare = getattr(provider, "prepare_for_hidden", None)
+            if callable(prepare):
+                start = self.offsets[index]
+                end = self.offsets[index + 1]
+                prepare(hidden_states[start:end], lm_head, chunk_size)
+
 
 def build_padded_trajectory_batch(
     *,

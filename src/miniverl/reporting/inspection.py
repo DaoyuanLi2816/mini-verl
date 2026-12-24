@@ -181,9 +181,10 @@ def inspect_artifacts(
         advantage_ids = ids
         identity = manifest.get("profile_identity") or {}
         sampling = identity.get("v5_sampling") or {}
-        if identity.get("profile_name") == "verl-rl-v0.9-single-gpu-v5" and (
-            sampling.get("filter_metric") or sampling.get("refill_failed_groups")
-        ):
+        if identity.get("profile_name") in {
+            "verl-rl-v0.9-single-gpu-v5",
+            "verl-rl-v0.10-single-gpu-v6",
+        } and (sampling.get("filter_metric") or sampling.get("refill_failed_groups")):
             selected = [
                 key
                 for row in metrics

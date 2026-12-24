@@ -105,6 +105,7 @@ class RLAlgorithm(str, Enum):
     NONE = "none"
     GRPO = "grpo"
     DR_GRPO = "dr_grpo"
+    DAPO = "dapo"
     RLOO = "rloo"
     REINFORCE_PLUS_PLUS = "reinforce_plus_plus"
     PPO = "ppo"
@@ -176,6 +177,7 @@ class LossMode(str, Enum):
     EXACT_FULL_VOCAB = "exact_full_vocab"
     BUCKETED_TOPK_TAIL = "bucketed_topk_tail"
     VERL_FORWARD_KL_TOPK = "forward_kl_topk"
+    VERL_FORWARD_KL_TOPK_TAIL = "forward_kl_topk_tail"
     VERL_PG_K1 = "verl_pg_k1"
     VERL_PG_K1_REWARDED = "verl_pg_k1_rewarded"
     VERL_RL_POLICY = "verl_rl_policy"
@@ -549,9 +551,9 @@ class LossConfig(_Base):
         ge=0.0,
         le=1.0,
     )
-    #: Closed verl v0.8 policy-gradient subset. These values are inactive for
-    #: every other loss mode and are rejected if changed outside that profile.
-    policy_loss_mode: Literal["vanilla"] = "vanilla"
+    #: Policy-gradient loss variant. PG-k1 OPD stays pinned to ``vanilla``;
+    #: ``run.mode=rl`` supports ``vanilla`` (PPO/GRPO/DAPO), ``gspo``, and ``cispo``.
+    policy_loss_mode: Literal["vanilla", "gspo", "cispo"] = "vanilla"
     clip_ratio: float = Field(default=0.2, ge=0.0, lt=1.0)
     clip_ratio_low: float = Field(default=0.2, ge=0.0, lt=1.0)
     clip_ratio_high: float = Field(default=0.2, ge=0.0, lt=1.0)
@@ -608,6 +610,22 @@ class RolloutEngineConfig(_Base):
     startup_timeout_seconds: float = Field(default=120.0, gt=0.0, le=3600.0)
     request_timeout_seconds: float = Field(default=120.0, gt=0.0, le=3600.0)
     memory_fraction: float = Field(default=0.7, gt=0.0, le=1.0)
+    #: ``sampler`` keeps the strict direct-GKD / PG-k1 gate. ``hf_recompute``
+    #: enables fast vLLM rollouts for ``run.mode=rl`` by recomputing exact
+    #: behavior-policy log-probabilities on the HF actor and recording
+    #: ``rollout_logprobs_mismatch`` diagnostics against vLLM's raw log-probs.
+    logprob_source: Literal["sampler", "hf_recompute"] = "sampler"
+    #: Threshold for counting per-token ``|hf_logp - vllm_logp|`` mismatches.
+    mismatch_threshold: float = Field(default=0.1, gt=0.0, le=100.0)
+    #: Engine weight dtype. ``auto`` selects bfloat16 on Ampere+ and float16 on Turing.
+    dtype: Literal["auto", "bfloat16", "float16"] = "bfloat16"
+    #: Allow any installed vLLM release instead of strictly pinning the v0.28.0 baseline.
+    allow_unpinned_version: bool = False
+    #: Use vLLM sleep mode (/sleep + /wake_up) between RL rollout and update phases.
+    sleep_mode: bool = False
+    max_lora_rank: int = Field(default=64, ge=1, le=512)
+    enforce_eager: bool = False
+    offline: bool = True
 
 
 class RolloutConfig(_Base):
@@ -640,13 +658,20 @@ class RolloutConfig(_Base):
     @model_validator(mode="after")
     def _external_engine_is_fail_closed(self) -> RolloutConfig:
         if self.backend is not RolloutBackendKind.VLLM:
+            if self.engine.logprob_source != "sampler":
+                raise ValueError(
+                    "rollout.engine.logprob_source='hf_recompute' applies only to "
+                    "rollout.backend=vllm"
+                )
             return self
         if not self.engine.managed or self.engine.host != "127.0.0.1":
             raise ValueError("rollout.backend=vllm requires a managed localhost engine")
-        if self.record_logprobs:
+        if self.record_logprobs and self.engine.logprob_source != "hf_recompute":
             raise ValueError(
                 "rollout.backend=vllm is qualified for direct GKD only; its sampled-token "
-                "log-probabilities did not pass the PG numerical-conformance gate"
+                "log-probabilities did not pass the PG numerical-conformance gate "
+                "(for RL, set rollout.engine.logprob_source='hf_recompute' to recompute "
+                "exact actor log-probs and log rollout_logprobs_mismatch)"
             )
         if self.compile_backend:
             raise ValueError("rollout.compile_backend applies only to hf_cached")
@@ -864,11 +889,18 @@ class EvalConfig(_Base):
 
 
 class ReportConfig(_Base):
-    """Report generation knobs."""
+    """Report generation and optional experiment tracking knobs."""
 
     enabled: bool = True
     max_trajectories: int = Field(default=5, ge=0, le=200)
     max_tokens_per_trajectory: int = Field(default=400, ge=0, le=8192)
+    #: Optional live scalar trackers (imported lazily only when listed).
+    trackers: list[Literal["wandb", "tensorboard"]] = Field(default_factory=list)
+    wandb_project: str | None = None
+    wandb_entity: str | None = None
+    wandb_run_name: str | None = None
+    wandb_mode: Literal["online", "offline", "disabled"] = "online"
+    tensorboard_dir: str | None = None
 
 
 class RewardProviderKind(str, Enum):
@@ -935,6 +967,10 @@ class AlgorithmConfig(_Base):
     # value to 1.0 because verl v0.9 optimizes its value loss directly.
     value_loss_coef: float = Field(default=0.5, ge=0.0)
     cliprange_value: float = Field(default=0.5, gt=0.0)
+    #: DAPO soft overlong reward shaping (0 disables shaping).
+    overlong_buffer_len: int = Field(default=0, ge=0, le=131072)
+    overlong_penalty_factor: float = Field(default=1.0, ge=0.0, le=100.0)
+    overlong_max_response_length: int | None = Field(default=None, ge=1, le=131072)
 
 
 class CriticConfig(_Base):
@@ -1143,25 +1179,39 @@ class RunConfig(_Base):
             # side effect of merely constructing a RunConfig.
             self.loss = self.loss.model_copy(update={"top_k": 1})
 
-        if self.loss.mode is LossMode.VERL_FORWARD_KL_TOPK:
+        if self.loss.mode in {
+            LossMode.VERL_FORWARD_KL_TOPK,
+            LossMode.VERL_FORWARD_KL_TOPK_TAIL,
+        }:
             if self.loss.divergence is not Divergence.FORWARD_KL:
-                raise ValueError("loss.mode=forward_kl_topk requires loss.divergence=forward_kl")
+                raise ValueError(
+                    f"loss.mode={self.loss.mode.value} requires loss.divergence=forward_kl"
+                )
             if self.loss.aggregation is not LossAggregation.TOKEN_MEAN:
                 raise ValueError(
-                    "loss.mode=forward_kl_topk requires loss.aggregation=token-mean "
-                    "for the supported verl v0.8 profile"
+                    f"loss.mode={self.loss.mode.value} requires loss.aggregation=token-mean "
+                    "for the supported verl profile"
                 )
             if self.loss.temperature != 1.0 or self.loss.scale_by_temperature_squared:
                 raise ValueError(
-                    "loss.mode=forward_kl_topk uses upstream logits directly; set "
+                    f"loss.mode={self.loss.mode.value} uses upstream logits directly; set "
                     "temperature=1.0 and scale_by_temperature_squared=false"
                 )
             if self.loss.sampled_token_nll_weight != 0.0:
                 raise ValueError(
-                    "loss.mode=forward_kl_topk does not mix sampled-token NLL in the "
-                    "supported verl v0.8 profile"
+                    f"loss.mode={self.loss.mode.value} does not mix sampled-token NLL in the "
+                    "supported verl profile"
                 )
 
+        if (
+            self.rollout.backend is RolloutBackendKind.VLLM
+            and self.rollout.engine.logprob_source == "hf_recompute"
+            and mode is not TrainingMode.RL
+        ):
+            raise ValueError(
+                "rollout.engine.logprob_source='hf_recompute' is supported only for "
+                "run.mode=rl; PG-k1 distillation retains the strict direct GKD gate"
+            )
         if self.loss.mode is LossMode.VERL_RL_POLICY:
             from miniverl.algorithms.contract import ADVANTAGE_IMPLEMENTATION_VERSION
 
@@ -1224,7 +1274,8 @@ class RunConfig(_Base):
                     "algorithm.name=ppo critic path; keep their defaults"
                 )
             if (
-                self.algorithm.name in {RLAlgorithm.GRPO, RLAlgorithm.DR_GRPO, RLAlgorithm.RLOO}
+                self.algorithm.name
+                in {RLAlgorithm.GRPO, RLAlgorithm.DR_GRPO, RLAlgorithm.DAPO, RLAlgorithm.RLOO}
                 and self.rollout.samples_per_prompt < 2
             ):
                 raise ValueError(
@@ -1240,8 +1291,10 @@ class RunConfig(_Base):
                 raise ValueError("run.mode=rl requires an explicit verl loss aggregation")
             if self.loss.sampled_token_nll_weight != 0.0:
                 raise ValueError("run.mode=rl cannot mix sampled-token NLL")
-            if self.loss.policy_loss_mode != "vanilla":
-                raise ValueError("run.mode=rl currently supports upstream vanilla policy loss")
+            if self.loss.policy_loss_mode not in {"vanilla", "gspo", "cispo"}:
+                raise ValueError(
+                    f"unsupported policy_loss_mode {self.loss.policy_loss_mode!r} in run.mode=rl"
+                )
         elif mode is TrainingMode.RL:
             raise ValueError("run.mode=rl requires loss.mode=verl_rl_policy")
         elif self.algorithm != AlgorithmConfig() or self.critic != CriticConfig():

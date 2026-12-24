@@ -27,7 +27,17 @@ __all__ = ["ArchitectureAdapter", "TESTED_ARCHITECTURES"]
 
 #: Architectures miniVERL has an executed test for.  Anything else works only
 #: if the probes below succeed, and the CLI says so out loud.
-TESTED_ARCHITECTURES: tuple[str, ...] = ("Qwen3ForCausalLM", "Qwen2ForCausalLM")
+TESTED_ARCHITECTURES: tuple[str, ...] = (
+    "Qwen3ForCausalLM",
+    "Qwen2ForCausalLM",
+    "LlamaForCausalLM",
+    "MistralForCausalLM",
+    "Gemma2ForCausalLM",
+    "Gemma3ForCausalLM",
+    "Gemma3ForConditionalGeneration",
+    "Qwen3MoeForCausalLM",
+    "OlmoeForCausalLM",
+)
 
 _BACKBONE_PATHS = ("model", "transformer", "gpt_neox", "decoder")
 
@@ -44,6 +54,7 @@ class ArchitectureAdapter:
     tied_embeddings: bool
     hidden_size: int
     vocab_size: int
+    is_moe: bool = False
 
     @property
     def is_tested_architecture(self) -> bool:
@@ -54,28 +65,45 @@ class ArchitectureAdapter:
     def resolve(cls, model: Any) -> ArchitectureAdapter:
         """Locate the backbone and LM head of ``model``."""
         base = _unwrap_peft(model)
-        backbone = _find_backbone(base)
-        lm_head = _find_lm_head(base)
+        # Multimodal wrappers such as Gemma3ForConditionalGeneration nest the
+        # text decoder under ``.language_model`` and its config under ``text_config``.
+        lm_container = getattr(base, "language_model", None)
+        probe_target = lm_container if lm_container is not None else base
+        backbone = _find_backbone(probe_target)
+        lm_head = _find_lm_head(probe_target) if lm_container is not None else _find_lm_head(base)
         config = getattr(base, "config", None)
         if config is None:
             raise BackendError(f"{type(base).__name__} has no .config")
         architectures = list(getattr(config, "architectures", None) or [])
         architecture = architectures[0] if architectures else type(base).__name__
-        hidden_size = int(getattr(config, "hidden_size", None) or getattr(config, "n_embd", 0) or 0)
+        text_config = getattr(config, "text_config", None) or config
+        hidden_size = int(
+            getattr(text_config, "hidden_size", None) or getattr(text_config, "n_embd", 0) or 0
+        )
         if hidden_size <= 0:
             raise BackendError(f"could not determine hidden_size for {architecture}")
-        vocab_size = int(getattr(lm_head, "out_features", 0) or getattr(config, "vocab_size", 0))
+        vocab_size = int(
+            getattr(lm_head, "out_features", 0)
+            or getattr(text_config, "vocab_size", 0)
+            or getattr(config, "vocab_size", 0)
+        )
         if vocab_size <= 0:
             raise BackendError(f"could not determine vocab_size for {architecture}")
+        num_experts = int(
+            getattr(text_config, "num_experts", 0)
+            or getattr(text_config, "num_local_experts", 0)
+            or 0
+        )
         return cls(
             model=model,
             base_model=base,
             backbone=backbone,
             lm_head=lm_head,
             architecture=architecture,
-            tied_embeddings=bool(getattr(config, "tie_word_embeddings", False)),
+            tied_embeddings=bool(getattr(text_config, "tie_word_embeddings", False)),
             hidden_size=hidden_size,
             vocab_size=vocab_size,
+            is_moe=num_experts > 1,
         )
 
 

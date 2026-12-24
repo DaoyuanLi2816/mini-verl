@@ -140,7 +140,9 @@ def prepare_direct(
     from miniverl.models.factory import build_tokenizer
 
     native_builder = build_native
-    if report.get("profile") == "verl-rl-v0.9-single-gpu-v5":
+    if report.get("profile") == "verl-rl-v0.10-single-gpu-v6":
+        from miniverl.bridge.direct_v6 import build_native as native_builder
+    elif report.get("profile") == "verl-rl-v0.9-single-gpu-v5":
         from miniverl.bridge.direct_v5 import build_native as native_builder
 
     if report["semantic_status"] != "accepted":
@@ -249,7 +251,9 @@ def execute_direct(
 ) -> dict[str, Any]:
     from miniverl.bridge.direct import compile_direct
 
-    if profile == "verl-rl-v0.9-single-gpu-v5":
+    if profile == "verl-rl-v0.10-single-gpu-v6":
+        from miniverl.bridge.direct_v6 import compile_direct
+    elif profile == "verl-rl-v0.9-single-gpu-v5":
         from miniverl.bridge.direct_v5 import compile_direct
     elif profile != "verl-rl-v0.9-single-gpu-v4":
         raise ConfigError("unsupported direct runtime profile")
@@ -303,7 +307,8 @@ def execute_direct(
         provider = BoundVerlReward(
             binding,
             approved_sha256=approved_reward_sha256,
-            preserve_metrics=profile == "verl-rl-v0.9-single-gpu-v5",
+            preserve_metrics=profile
+            in {"verl-rl-v0.9-single-gpu-v5", "verl-rl-v0.10-single-gpu-v6"},
         )
         config.run.profile_identity["reward_code_sha256"] = approved_reward_sha256
     config.run.execution_plan_digest = None

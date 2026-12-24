@@ -237,6 +237,13 @@ class OPDTrainer:
                 pass
 
         self.metrics_log = JsonlWriter(paths.metrics)
+        from miniverl.reporting.trackers import build_trackers
+
+        self._tracker = (
+            build_trackers(config, run_dir=paths.root, run_id=run_id)
+            if not evaluation_only
+            else build_trackers(None, run_dir=paths.root, run_id=run_id)
+        )
         self.events = EventLog(JsonlWriter(paths.events))
         self.runner = getattr(rollout_runtime, "runner", None)
         # Imported here rather than at module scope: the scorer pulls in torch, and
@@ -1405,6 +1412,19 @@ class OPDTrainer:
                     generated,
                     policy_version=self.policy_version,
                 )
+                if (
+                    self.config.rollout.backend.value == "vllm"
+                    and self.config.rollout.record_logprobs
+                    and self.config.rollout.engine.logprob_source == "hf_recompute"
+                ):
+                    mismatch_summary = self._recompute_vllm_rl_logprobs(trajectories)
+                    self._last_rollout_execution["rollout_logprobs_mismatch"] = mismatch_summary
+                    self.events.emit(
+                        "rollout_logprobs_mismatch",
+                        cycle=self.cycle,
+                        policy_version=self.policy_version,
+                        **mismatch_summary,
+                    )
                 transaction_id = hashlib.sha256(
                     (
                         f"{self.run_id}:{self.cycle}:{group_cursor_before}:"
@@ -1634,7 +1654,11 @@ class OPDTrainer:
                     else (
                         VERL_TOPK_SCORE_IMPLEMENTATION
                         if self.config.loss.mode is LossMode.VERL_FORWARD_KL_TOPK
-                        else "miniverl-native-v1"
+                        else (
+                            "verl-v0.10.0-forward-kl-topk-tail-v1"
+                            if self.config.loss.mode is LossMode.VERL_FORWARD_KL_TOPK_TAIL
+                            else "miniverl-native-v1"
+                        )
                     )
                 ),
                 "estimator_implementation_version": (
@@ -1832,7 +1856,11 @@ class OPDTrainer:
 
     def _load_offline_dataset(self, *, expected_digest: str) -> None:
         from miniverl.losses.bucketed import bucketed_teacher_entropy
-        from miniverl.losses.chunked import BucketedTargetProvider, VerlTopKTargetProvider
+        from miniverl.losses.chunked import (
+            BucketedTargetProvider,
+            VerlTopKTailTargetProvider,
+            VerlTopKTargetProvider,
+        )
         from miniverl.teachers.base import TeacherScoreResult
         from miniverl.training.offline_dataset import load_offline_dataset
 
@@ -1898,6 +1926,14 @@ class OPDTrainer:
                     loss_max_clamp=self.config.loss.loss_max_clamp,
                 )
                 if self.config.loss.mode is LossMode.VERL_FORWARD_KL_TOPK
+                else VerlTopKTailTargetProvider(
+                    topk_indices=batch.topk_indices,
+                    topk_log_probs=batch.topk_log_probs,
+                    tail_epsilon=self.config.loss.tail_epsilon,
+                    log_prob_min_clamp=self.config.loss.log_prob_min_clamp,
+                    loss_max_clamp=self.config.loss.loss_max_clamp,
+                )
+                if self.config.loss.mode is LossMode.VERL_FORWARD_KL_TOPK_TAIL
                 else BucketedTargetProvider(
                     topk_indices=batch.topk_indices,
                     topk_log_probs=batch.topk_log_probs,
@@ -2202,11 +2238,87 @@ class OPDTrainer:
                     detail=result.detail,
                 )
 
+    def _recompute_vllm_rl_logprobs(self, trajectories: list[Trajectory]) -> dict[str, Any]:
+        """Recompute exact HF actor behavior log-probs and measure vLLM sampler drift.
+
+        Matches upstream verl v0.10.0 ``rollout_logprobs_mismatch`` diagnostics:
+        actor behavior log-probs use the HF actor at ``rollout.temperature`` in
+        chunked O(chunk_size * V) VRAM, while vLLM's raw sampler log-probs are
+        compared against HF raw log-probs (T=1.0) computed in the same chunk pass.
+        """
+        import torch
+
+        threshold = float(self.config.rollout.engine.mismatch_threshold)
+        temperature = float(self.config.rollout.temperature)
+        chunk_size = int(self.config.loss.chunk_size)
+        was_training = bool(getattr(getattr(self.student, "model", None), "training", False))
+        self.student.set_train(False)
+        total_tokens = 0
+        total_mismatch = 0
+        max_abs_diff = 0.0
+        sum_abs_diff = 0.0
+        try:
+            for trajectory in trajectories:
+                target_positions = [
+                    index
+                    for index, generated in enumerate(trajectory.model_generated_mask)
+                    if generated
+                ]
+                prediction_positions = [index - 1 for index in target_positions]
+                target_ids = [trajectory.token_ids[index] for index in target_positions]
+                behavior_lp, raw_lp = self.student.selected_token_log_probs_with_raw(
+                    trajectory.token_ids,
+                    prediction_positions,
+                    target_ids,
+                    temperature=temperature,
+                    chunk_size=chunk_size,
+                )
+                trajectory.metadata["actor_rollout_log_probs"] = [
+                    float(value) for value in behavior_lp.tolist()
+                ]
+                trajectory.metadata["actor_rollout_logprob_source"] = "hf_recompute"
+                vllm_raw = trajectory.metadata.get("vllm_sampler_log_probs")
+                if isinstance(vllm_raw, list) and len(vllm_raw) == len(target_positions):
+                    vllm_tensor = torch.tensor(vllm_raw, dtype=torch.float32)
+                    diff = (raw_lp - vllm_tensor).abs()
+                    count = int((diff > threshold).sum().item())
+                    n_tok = int(diff.numel())
+                    traj_max = float(diff.max().item()) if n_tok else 0.0
+                    traj_mean = float(diff.mean().item()) if n_tok else 0.0
+                    trajectory.metadata["rollout_logprobs_mismatch"] = {
+                        "count": count,
+                        "tokens": n_tok,
+                        "rate": (count / n_tok) if n_tok else 0.0,
+                        "diff_max": traj_max,
+                        "diff_mean": traj_mean,
+                        "threshold": threshold,
+                    }
+                    total_tokens += n_tok
+                    total_mismatch += count
+                    max_abs_diff = max(max_abs_diff, traj_max)
+                    sum_abs_diff += float(diff.sum().item())
+        finally:
+            if was_training:
+                self.student.set_train(True)
+        return {
+            "rollout_logprobs_mismatch_count": total_mismatch,
+            "rollout_logprobs_mismatch_tokens": total_tokens,
+            "rollout_logprobs_mismatch_rate": (
+                (total_mismatch / total_tokens) if total_tokens else 0.0
+            ),
+            "rollout_logprobs_mismatch_diff_max": max_abs_diff,
+            "rollout_logprobs_mismatch_diff_mean": (
+                (sum_abs_diff / total_tokens) if total_tokens else 0.0
+            ),
+            "threshold": threshold,
+        }
+
     def _attach_rl_advantages(self, groups: dict[str, list[tuple[Trajectory, Any]]]) -> None:
         """Compute one pinned verl estimator over complete reward groups."""
         import torch
 
         from miniverl.algorithms.advantages import (
+            dapo_overlong_reward_penalty,
             gae_advantage_return,
             grpo_outcome_advantage,
             reinforce_plus_plus_advantage,
@@ -2233,6 +2345,34 @@ class OPDTrainer:
             mask[row, :length] = 1.0
             rewards[row, length - 1] = float(result.raw_reward)
 
+        if self.config.algorithm.overlong_buffer_len > 0:
+            max_resp = self.config.algorithm.overlong_max_response_length
+            if max_resp is None:
+                max_resp = (
+                    min(
+                        self.config.rollout.max_new_tokens_per_turn,
+                        self.config.source.max_response_length,
+                    )
+                    if isinstance(self.config.source, VerlParquetSourceConfig)
+                    else self.config.rollout.max_new_tokens_per_turn
+                )
+            penalties = dapo_overlong_reward_penalty(
+                lengths,
+                max_response_length=max_resp,
+                buffer_len=self.config.algorithm.overlong_buffer_len,
+                penalty_factor=self.config.algorithm.overlong_penalty_factor,
+            )
+            for row, ((trajectory, _), length) in enumerate(zip(ordered, lengths, strict=True)):
+                penalty_val = float(penalties[row].item())
+                rewards[row, length - 1] += penalty_val
+                trajectory.metadata["overlong_shaping"] = {
+                    "response_length": length,
+                    "max_response_length": max_resp,
+                    "buffer_len": self.config.algorithm.overlong_buffer_len,
+                    "penalty_factor": self.config.algorithm.overlong_penalty_factor,
+                    "penalty": penalty_val,
+                }
+
         if self.config.algorithm.kl_coef > 0.0 or self.config.algorithm.actor_kl_coef > 0.0:
             if self.reference is None:  # pragma: no cover - RunConfig/build guard
                 raise ConfigError("RL reference KL requires a loaded reference policy")
@@ -2245,23 +2385,13 @@ class OPDTrainer:
                     if generated
                 ]
                 prediction_positions = [index - 1 for index in target_positions]
-                targets = torch.tensor(
-                    [trajectory.token_ids[index] for index in target_positions],
-                    dtype=torch.long,
-                )
-                reference_logits = self.reference.logits_at(
+                target_ids = [trajectory.token_ids[index] for index in target_positions]
+                reference_log_probs = self.reference.selected_token_log_probs(
                     trajectory.token_ids,
                     prediction_positions,
+                    target_ids,
+                    temperature=self.config.rollout.temperature,
                     chunk_size=self.config.loss.chunk_size,
-                )
-                reference_log_probs = (
-                    torch.log_softmax(
-                        reference_logits.to(torch.float32) / self.config.rollout.temperature,
-                        dim=-1,
-                    )
-                    .gather(-1, targets.to(reference_logits.device).unsqueeze(-1))
-                    .squeeze(-1)
-                    .cpu()
                 )
                 old_values = trajectory.metadata.get("actor_rollout_log_probs")
                 if not isinstance(old_values, list) or len(old_values) != len(target_positions):
@@ -2285,13 +2415,13 @@ class OPDTrainer:
                 }
 
         algorithm = self.config.algorithm.name
-        if algorithm in {RLAlgorithm.GRPO, RLAlgorithm.DR_GRPO}:
+        if algorithm in {RLAlgorithm.GRPO, RLAlgorithm.DR_GRPO, RLAlgorithm.DAPO}:
             output = grpo_outcome_advantage(
                 rewards,
                 mask,
                 group_ids,
                 epsilon=self.config.algorithm.epsilon,
-                normalize_by_std=algorithm is RLAlgorithm.GRPO,
+                normalize_by_std=algorithm is not RLAlgorithm.DR_GRPO,
             )
         elif algorithm is RLAlgorithm.RLOO:
             output = rloo_outcome_advantage(rewards, mask, group_ids)
@@ -2829,6 +2959,8 @@ class OPDTrainer:
                 }
             )
             self.metrics_log.write(record)
+            if self._tracker.enabled:
+                self._tracker.log(record, step=self.global_step)
             records.append(record)
             if self.global_step % self.config.train.log_every_steps == 0:
                 logger.info(
@@ -3217,6 +3349,7 @@ class OPDTrainer:
                 old_actor_log_probs=torch.tensor(old, dtype=torch.float32),
                 advantages=torch.tensor(advantages, dtype=torch.float32),
                 temperature=self.config.rollout.temperature,
+                policy_loss_mode=self.config.loss.policy_loss_mode,
                 clip_ratio=self.config.loss.clip_ratio,
                 clip_ratio_low=self.config.loss.clip_ratio_low,
                 clip_ratio_high=self.config.loss.clip_ratio_high,
@@ -3469,6 +3602,8 @@ class OPDTrainer:
         if self._cache is not None:
             cycle_metrics["cache"] = self._cache.stats().model_dump(mode="json")
         self.metrics_log.write(cycle_metrics)
+        if self._tracker.enabled:
+            self._tracker.log(cycle_metrics, step=self.global_step)
         self._last_cycle_metrics = cycle_metrics
 
         self._last_rollout_policy_version = rollout_policy_version
@@ -3617,6 +3752,7 @@ class OPDTrainer:
         from miniverl.losses.chunked import (
             BucketedTargetProvider,
             VerlPGK1TargetProvider,
+            VerlTopKTailTargetProvider,
             VerlTopKTargetProvider,
         )
 
@@ -3666,6 +3802,14 @@ class OPDTrainer:
                 sample.teacher.provider = VerlTopKTargetProvider(
                     topk_indices=batch.topk_indices,
                     topk_log_probs=batch.topk_log_probs,
+                    log_prob_min_clamp=config.loss.log_prob_min_clamp,
+                    loss_max_clamp=config.loss.loss_max_clamp,
+                )
+            elif config.loss.mode is LossMode.VERL_FORWARD_KL_TOPK_TAIL:
+                sample.teacher.provider = VerlTopKTailTargetProvider(
+                    topk_indices=batch.topk_indices,
+                    topk_log_probs=batch.topk_log_probs,
+                    tail_epsilon=config.loss.tail_epsilon,
                     log_prob_min_clamp=config.loss.log_prob_min_clamp,
                     loss_max_clamp=config.loss.loss_max_clamp,
                 )
@@ -4266,6 +4410,9 @@ class OPDTrainer:
                 action()
             except BaseException as exc:
                 failures.append((stage, exc))
+
+        if self._tracker.enabled:
+            cleanup("tracker", self._tracker.close)
 
         if previous_state is TrainerState.READY and not self._evaluation_only:
 

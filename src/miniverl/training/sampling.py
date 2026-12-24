@@ -20,7 +20,7 @@ class RolloutGroupFailure(RuntimeError):
 
 def run_sampling(config: Any) -> SamplingSemantics | None:
     identity = getattr(getattr(config, "run", None), "profile_identity", None) or {}
-    if identity.get("profile_name") != PROFILE:
+    if identity.get("profile_name") not in {PROFILE, "verl-rl-v0.10-single-gpu-v6"}:
         return None
     return SamplingSemantics.model_validate(identity.get("v5_sampling", {}))
 

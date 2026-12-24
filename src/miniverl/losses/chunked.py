@@ -47,6 +47,7 @@ __all__ = [
     "ExactTargetProvider",
     "BucketedTargetProvider",
     "VerlTopKTargetProvider",
+    "VerlTopKTailTargetProvider",
     "VerlPGK1TargetProvider",
     "VerlRLTargetProvider",
     "LossOutput",
@@ -178,6 +179,44 @@ class VerlTopKTargetProvider:
 
 
 @dataclass
+class VerlTopKTailTargetProvider:
+    """verl v0.10.0 tail-aware (K+1)-category top-k forward KL provider."""
+
+    topk_indices: torch.Tensor
+    topk_log_probs: torch.Tensor
+    tail_epsilon: float = 1e-8
+    log_prob_min_clamp: float | None = None
+    loss_max_clamp: float | None = None
+    kind: str = "verl_forward_kl_topk_tail"
+    diagnostics: list[dict[str, torch.Tensor]] = field(default_factory=list)
+
+    def divergence(self, start: int, end: int, student_logits: torch.Tensor) -> torch.Tensor:
+        from miniverl.losses.verl_topk import verl_forward_kl_topk_tail
+
+        output = verl_forward_kl_topk_tail(
+            student_logits,
+            self.topk_log_probs[start:end],
+            self.topk_indices[start:end],
+            tail_epsilon=self.tail_epsilon,
+            log_prob_min_clamp=self.log_prob_min_clamp,
+            loss_max_clamp=self.loss_max_clamp,
+        )
+        self.diagnostics.append(
+            {
+                "student_mass": output.student_mass.detach().to("cpu"),
+                "teacher_mass": output.teacher_mass.detach().to("cpu"),
+                "overlap_count": output.overlap_count.detach().to("cpu"),
+                "overlap_token_advantage": output.overlap_token_advantage.detach().to("cpu"),
+            }
+        )
+        return output.loss
+
+    def teacher_entropy(self, start: int, end: int) -> torch.Tensor:
+        """Approximate entropy is omitted on the top-k tail-bucket surface."""
+        return torch.full((end - start,), float("nan"), dtype=torch.float32)
+
+
+@dataclass
 class VerlPGK1TargetProvider:
     """Sampled-token teacher and rollout-policy targets for pinned PG-k1."""
 
@@ -266,6 +305,7 @@ class VerlRLTargetProvider:
     old_actor_log_probs: torch.Tensor
     advantages: torch.Tensor
     temperature: float = 1.0
+    policy_loss_mode: str = "vanilla"
     clip_ratio: float = 0.2
     clip_ratio_low: float = 0.2
     clip_ratio_high: float = 0.2
@@ -279,9 +319,41 @@ class VerlRLTargetProvider:
     entropy_coeff: float = 0.0
     kind: str = "verl_rl_policy"
     diagnostics: list[dict[str, torch.Tensor | float | str]] = field(default_factory=list)
+    _prepared_seq_log_ratio: torch.Tensor | None = field(default=None, init=False, repr=False)
+
+    def prepare_for_hidden(
+        self,
+        hidden_states: torch.Tensor,
+        lm_head: Callable[[torch.Tensor], torch.Tensor],
+        chunk_size: int,
+    ) -> None:
+        """Precompute detached sequence-mean log-ratio for chunked GSPO in O(chunk * V)."""
+        if self.policy_loss_mode != "gspo":
+            self._prepared_seq_log_ratio = None
+            return
+        n = int(hidden_states.shape[0])
+        if n == 0:
+            self._prepared_seq_log_ratio = None
+            return
+        import torch.nn.functional as _f
+
+        device = hidden_states.device
+        total_log_ratio = 0.0
+        with torch.no_grad():
+            for start in range(0, n, chunk_size):
+                end = min(start + chunk_size, n)
+                logits = lm_head(hidden_states[start:end]).to(torch.float32) / self.temperature
+                targets = self.target_token_ids[start:end].to(device)
+                cur_lp = -_f.cross_entropy(logits, targets, reduction="none")
+                old_lp = self.old_actor_log_probs[start:end].to(device)
+                total_log_ratio += float((cur_lp - old_lp).sum().item())
+        mean_ratio = total_log_ratio / float(n)
+        self._prepared_seq_log_ratio = torch.full((n,), mean_ratio, dtype=torch.float32)
 
     def divergence(self, start: int, end: int, student_logits: torch.Tensor) -> torch.Tensor:
-        from miniverl.algorithms.policy import clipped_policy_loss
+        from typing import cast
+
+        from miniverl.algorithms.policy import PolicyLossMode, compute_policy_loss
 
         targets = self.target_token_ids[start:end].to(student_logits.device)
         log_probs = torch.log_softmax(student_logits.to(torch.float32) / self.temperature, dim=-1)
@@ -290,7 +362,13 @@ class VerlRLTargetProvider:
         old = self.old_actor_log_probs[start:end].to(student_logits.device)
         advantages = self.advantages[start:end].to(student_logits.device)
         response_mask = torch.ones(end - start, device=student_logits.device)
-        output = clipped_policy_loss(
+        precomputed_seq = (
+            self._prepared_seq_log_ratio[start:end].to(student_logits.device)
+            if self._prepared_seq_log_ratio is not None
+            else None
+        )
+        output = compute_policy_loss(
+            mode=cast(PolicyLossMode, self.policy_loss_mode),
             current_log_probs=current,
             old_log_probs=old,
             advantages=advantages,
@@ -299,6 +377,7 @@ class VerlRLTargetProvider:
             clip_ratio_low=self.clip_ratio_low,
             clip_ratio_high=self.clip_ratio_high,
             clip_ratio_c=self.clip_ratio_c,
+            precomputed_seq_log_ratio=precomputed_seq,
         )
         per_token_loss = output.per_token_loss - self.entropy_coeff * actor_entropy
         actor_kl = torch.zeros_like(current)
@@ -458,6 +537,11 @@ def chunked_selected_position_loss(
 
     use_two_stage = backward and hidden_states.requires_grad
     work = hidden_states.detach().requires_grad_(True) if use_two_stage else hidden_states
+
+    if provider is not None:
+        prepare = getattr(provider, "prepare_for_hidden", None)
+        if callable(prepare):
+            prepare(work, lm_head, chunk_size)
 
     loss_value = 0.0
     objective_parts: list[torch.Tensor] = []

@@ -1065,9 +1065,10 @@ def _export_rl_v09_bundle(
     validated = RunConfig.from_yaml(config_path)
     from miniverl.bridge.direct import DIRECT_PROFILE
     from miniverl.bridge.direct_v5 import PROFILE as HYDRA_PROFILE
+    from miniverl.bridge.direct_v6 import PROFILE as V6_PROFILE
 
     profile = validated.run.profile_identity.get("profile_name")
-    if profile not in {VERL_RL_V09_PRODUCT_PROFILE, DIRECT_PROFILE, HYDRA_PROFILE}:
+    if profile not in {VERL_RL_V09_PRODUCT_PROFILE, DIRECT_PROFILE, HYDRA_PROFILE, V6_PROFILE}:
         profile = VERL_RL_V09_PPO_PROFILE
     if validated.run.mode.value != "rl":
         raise ConfigError("verl v0.9 export requires a completed run.mode=rl run")

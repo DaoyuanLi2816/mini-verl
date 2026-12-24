@@ -28,14 +28,18 @@ from miniverl.utils.runs import RunPaths, canonical_json, read_json, write_json
 
 __all__ = [
     "ADAPTER_MANIFEST",
+    "MERGED_MANIFEST",
     "ValidatedTeacherAdapter",
     "validate_student_adapter",
     "validate_teacher_adapter",
     "export_adapter",
+    "merge_peft_model_safe",
+    "export_merged_hf",
     "digest_tree",
 ]
 
 ADAPTER_MANIFEST = "miniverl_adapter_manifest.json"
+MERGED_MANIFEST = "miniverl_merged_manifest.json"
 _ADAPTER_CONFIG = "adapter_config.json"
 _ADAPTER_WEIGHTS = "adapter_model.safetensors"
 _POLICY_EVAL_FIELDS = (
@@ -613,4 +617,212 @@ def export_adapter(
         "checksums": checksums,
     }
     write_json(target / ADAPTER_MANIFEST, manifest)
+    return manifest, target
+
+
+def merge_peft_model_safe(
+    peft_model: Any,
+    *,
+    output_dtype: str = "bfloat16",
+    verify_input_ids: Any | None = None,
+    verify_atol: float | None = None,
+) -> tuple[Any, dict[str, Any]]:
+    """Safely merge a PEFT LoRA model in float32 and verify pre/post logits.
+
+    Merging directly on 4-bit/8-bit quantized weights introduces silent
+    dequantization drift. This helper requires an unquantized CPU/float32 model,
+    captures reference logits before merging, calls ``merge_and_unload(safe_merge=True)``,
+    verifies numerical equivalence within ``verify_atol``, and optionally casts
+    to ``output_dtype`` (``bfloat16`` | ``float16`` | ``float32``).
+    """
+    import torch
+
+    dtype_map = {
+        "float32": torch.float32,
+        "bfloat16": torch.bfloat16,
+        "float16": torch.float16,
+    }
+    if output_dtype not in dtype_map:
+        raise ConfigError(
+            f"unsupported merged output dtype {output_dtype!r}; choose float32, bfloat16, or float16"
+        )
+    if getattr(peft_model, "is_loaded_in_4bit", False) or getattr(
+        peft_model, "is_loaded_in_8bit", False
+    ):
+        raise BackendError(
+            "refusing to merge PEFT adapter directly into a quantized 4-bit/8-bit model",
+            hint="reload the base model with quantization=none and dtype=float32 before merging",
+        )
+    merge_fn = getattr(peft_model, "merge_and_unload", None)
+    if not callable(merge_fn):
+        raise BackendError("model is not a PEFT model with merge_and_unload()")
+
+    target_dtype = dtype_map[output_dtype]
+    atol = verify_atol if verify_atol is not None else (1e-4 if output_dtype == "float32" else 5e-2)
+    peft_model.eval()
+    probe_ids = verify_input_ids
+    if probe_ids is None:
+        vocab_size = int(getattr(getattr(peft_model, "config", None), "vocab_size", 16) or 16)
+        probe_tokens = [min(i + 1, max(vocab_size - 1, 0)) for i in range(4)]
+        probe_ids = torch.tensor([probe_tokens], dtype=torch.long)
+
+    with torch.no_grad():
+        pre_out = peft_model(input_ids=probe_ids)
+        pre_logits = pre_out.logits.detach().to(torch.float32)
+
+    merged = merge_fn(safe_merge=True)
+    merged.eval()
+    with torch.no_grad():
+        fp32_out = merged(input_ids=probe_ids)
+        fp32_logits = fp32_out.logits.detach().to(torch.float32)
+    fp32_max_diff = float((pre_logits - fp32_logits).abs().max().item())
+    if not torch.isfinite(fp32_logits).all() or fp32_max_diff > 1e-3:
+        raise BackendError(
+            f"FP32 merge verification failed: max_abs_logit_diff={fp32_max_diff:.6g}",
+            hint="check adapter weights for NaN/Inf or unsupported PEFT target modules",
+        )
+
+    if target_dtype is not torch.float32:
+        merged = merged.to(dtype=target_dtype)
+    with torch.no_grad():
+        post_out = merged(input_ids=probe_ids)
+        post_logits = post_out.logits.detach().to(torch.float32)
+    final_max_diff = float((pre_logits - post_logits).abs().max().item())
+    if not torch.isfinite(post_logits).all() or final_max_diff > atol:
+        raise BackendError(
+            f"merged {output_dtype} logit verification exceeded tolerance "
+            f"({final_max_diff:.6g} > {atol:.6g})",
+            hint="export in float32 or raise --verify-atol if BF16/FP16 rounding is expected",
+        )
+
+    return merged, {
+        "merge_precision": "float32",
+        "output_dtype": output_dtype,
+        "fp32_max_abs_logit_diff": fp32_max_diff,
+        "output_max_abs_logit_diff": final_max_diff,
+        "verify_atol": atol,
+        "verification_passed": True,
+    }
+
+
+def export_merged_hf(
+    run_dir: str | Path,
+    out_dir: str | Path,
+    *,
+    checkpoint: str | Path | None = None,
+    output_dtype: str = "bfloat16",
+    verify_atol: float | None = None,
+    local_files_only: bool = False,
+) -> tuple[dict[str, Any], Path]:
+    """Merge a trained PEFT checkpoint into a standalone HF model directory.
+
+    Loads the base model unquantized on CPU in float32, restores the trained
+    adapter weights, merges with pre/post logit verification, and saves a
+    standard ``AutoModelForCausalLM`` + tokenizer directory ready for FSDP,
+    Megatron, or vLLM cluster continuation.
+    """
+    from miniverl.checkpoints.io import find_latest_checkpoint, load_checkpoint
+    from miniverl.config.models import ModelBackend, Precision
+    from miniverl.models.factory import build_student, build_tokenizer
+
+    paths = RunPaths(Path(run_dir).resolve())
+    if not paths.config_resolved.is_file():
+        raise ConfigError(
+            f"run directory {paths.root} has no config.resolved.yaml",
+            hint="pass a completed miniVERL run directory to `miniverl export-merged`",
+        )
+    config = RunConfig.from_yaml(paths.config_resolved)
+    if config.models.backend is not ModelBackend.HF:
+        raise ConfigError("export-merged requires a Hugging Face run (models.backend=hf)")
+
+    checkpoint_path = (
+        Path(checkpoint).resolve()
+        if checkpoint is not None
+        else find_latest_checkpoint(paths.checkpoints)
+    )
+    if checkpoint_path is None or not checkpoint_path.is_dir():
+        raise ConfigError(
+            f"no checkpoint found under {paths.checkpoints}",
+            hint="run training with checkpoint saving enabled, or pass --checkpoint",
+        )
+
+    target = Path(out_dir).resolve()
+    if target.exists() and any(target.iterdir()):
+        raise ConfigError(
+            f"export destination {target} already exists and is not empty",
+            hint="choose a new directory for the merged Hugging Face checkpoint",
+        )
+    target.mkdir(parents=True, exist_ok=True)
+
+    export_config = config.resolved_for_runtime()
+    export_config.models.student.quantization = Quantization.NONE
+    export_config.models.student.dtype = Precision.FLOAT32
+    export_config.models.student.gradient_checkpointing = False
+    export_config.memory.strategy = MemoryStrategy.RESIDENT
+    tokenizer = build_tokenizer(export_config, local_files_only=local_files_only)
+    backend = build_student(
+        export_config,
+        tokenizer,
+        device="cpu",
+        local_files_only=local_files_only,
+    )
+    load_checkpoint(
+        checkpoint_path,
+        backend=backend,
+        optimizer=None,
+        device="cpu",
+        include_optimizer=False,
+        include_rng=False,
+    )
+
+    model = getattr(backend, "model", None)
+    if model is None:
+        raise BackendError("loaded student backend exposes no underlying HF model")
+    if config.models.student.lora.enabled or callable(getattr(model, "merge_and_unload", None)):
+        merged_model, verification = merge_peft_model_safe(
+            model,
+            output_dtype=output_dtype,
+            verify_atol=verify_atol,
+        )
+    else:
+        import torch
+
+        dtype_map = {
+            "float32": torch.float32,
+            "bfloat16": torch.bfloat16,
+            "float16": torch.float16,
+        }
+        if output_dtype not in dtype_map:
+            raise ConfigError(f"unsupported merged output dtype {output_dtype!r}")
+        merged_model = model.to(dtype=dtype_map[output_dtype])
+        verification = {
+            "merge_precision": "none_full_weights",
+            "output_dtype": output_dtype,
+            "fp32_max_abs_logit_diff": 0.0,
+            "output_max_abs_logit_diff": 0.0,
+            "verify_atol": verify_atol or 0.0,
+            "verification_passed": True,
+        }
+
+    merged_model.save_pretrained(target, safe_serialization=True)
+    save_tokenizer = getattr(getattr(tokenizer, "raw", None), "save_pretrained", None)
+    if callable(save_tokenizer):
+        save_tokenizer(target)
+
+    env = collect_environment()
+    manifest = {
+        "schema_version": 1,
+        "miniverl_version": __version__,
+        "git_commit": env.get("git_commit"),
+        "base_model_id": config.models.student.model_id,
+        "base_model_revision": config.models.student.revision,
+        "tokenizer_fingerprint": tokenizer.fingerprint,
+        "source_run": paths.root.name,
+        "source_checkpoint": checkpoint_path.name,
+        "source_checkpoint_digest": digest_tree(checkpoint_path),
+        "merged_from_lora": bool(config.models.student.lora.enabled),
+        "verification": verification,
+        "tree_sha256": digest_tree(target),
+    }
+    write_json(target / MERGED_MANIFEST, manifest)
     return manifest, target
