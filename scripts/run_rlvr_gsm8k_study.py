@@ -367,9 +367,9 @@ def _extract_cycle_curve(run_dir: Path) -> list[dict[str, Any]]:
         if not line.strip():
             continue
         row = json.loads(line)
-        phase = row.get("phase")
+        phase = str(row.get("phase") or "")
         step = int(row.get("step", row.get("global_optimizer_step", 0)))
-        if phase == "train":
+        if phase in {"train", "rl", "opd", "sft", "offline_kd"}:
             steps.setdefault(step, {"step": step}).update(
                 {
                     "loss": row.get("loss"),
@@ -383,7 +383,7 @@ def _extract_cycle_curve(run_dir: Path) -> list[dict[str, Any]]:
                     ),
                 }
             )
-        elif phase == "cycle":
+        elif phase == "cycle" or phase.endswith("_cycle"):
             roll = row.get("rollouts") or {}
             steps.setdefault(step, {"step": step}).update(
                 {
@@ -573,7 +573,7 @@ def run_arm(
     shared_step0_eval: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Run one RLVR training arm with step-0, mid-point checkpoint, and final GSM8K eval."""
-    from miniverl.checkpoints.io import load_checkpoint
+    from miniverl.training.checkpoint import load_checkpoint
 
     out_dir = work_dir / f"arm_{arm_name}"
     save_every = eval_interval if 0 < eval_interval < cycles else 0
@@ -777,7 +777,14 @@ def main() -> None:
             f"=== Part A: Reusing completed speed benchmark from {args.reuse_speed_dir} ===",
             flush=True,
         )
-        payload["rollout_backend_benchmark"] = load_existing_speed_benchmark(args.reuse_speed_dir)
+        reused = load_existing_speed_benchmark(args.reuse_speed_dir)
+        print(
+            f"Reused Part A summary: hf_cached={reused.get('hf_cached', {}).get('steady_rollout_tokens_per_second')} tok/s, "
+            f"vllm={reused.get('vllm', {}).get('steady_rollout_tokens_per_second')} tok/s, "
+            f"speedup={reused.get('vllm_vs_hf_cached_speedup')}x",
+            flush=True,
+        )
+        payload["rollout_backend_benchmark"] = reused
     elif not args.skip_speed_bench:
         print("=== Part A: Rollout backend benchmark (hf_cached vs vllm RL) ===", flush=True)
         payload["rollout_backend_benchmark"] = run_rollout_backend_comparison(

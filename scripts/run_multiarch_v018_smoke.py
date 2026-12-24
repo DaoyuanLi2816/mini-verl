@@ -42,6 +42,7 @@ def smoke_one(label: str, model_id: str, quantization: str) -> dict[str, Any]:
             model_id=model_id,
             dtype=Precision.AUTO,
             quantization=Quantization(quantization),
+            prepare_kbit_training=False,
             gradient_checkpointing=True,
             lora=LoRAConfig(
                 enabled=True,
@@ -68,7 +69,10 @@ def smoke_one(label: str, model_id: str, quantization: str) -> dict[str, Any]:
         full_logits = backend.logits_at(token_ids, pred_positions, chunk_size=64)
         ref_lp = (
             torch.log_softmax(full_logits / 0.8, dim=-1)
-            .gather(-1, torch.tensor(targets, dtype=torch.long).unsqueeze(-1))
+            .gather(
+                -1,
+                torch.tensor(targets, dtype=torch.long, device=full_logits.device).unsqueeze(-1),
+            )
             .squeeze(-1)
             .cpu()
         )

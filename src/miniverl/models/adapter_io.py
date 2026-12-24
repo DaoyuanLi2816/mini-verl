@@ -721,11 +721,11 @@ def export_merged_hf(
     standard ``AutoModelForCausalLM`` + tokenizer directory ready for FSDP,
     Megatron, or vLLM cluster continuation.
     """
-    from miniverl.checkpoints.io import find_latest_checkpoint, load_checkpoint
     from miniverl.config.models import ModelBackend, Precision
     from miniverl.models.factory import build_student, build_tokenizer
+    from miniverl.training.checkpoint import load_checkpoint
 
-    paths = RunPaths(Path(run_dir).resolve())
+    paths = RunPaths.open(run_dir)
     if not paths.config_resolved.is_file():
         raise ConfigError(
             f"run directory {paths.root} has no config.resolved.yaml",
@@ -735,11 +735,17 @@ def export_merged_hf(
     if config.models.backend is not ModelBackend.HF:
         raise ConfigError("export-merged requires a Hugging Face run (models.backend=hf)")
 
-    checkpoint_path = (
-        Path(checkpoint).resolve()
-        if checkpoint is not None
-        else find_latest_checkpoint(paths.checkpoints)
-    )
+    if checkpoint is not None:
+        checkpoint_path: Path | None = Path(checkpoint).resolve()
+    else:
+        final_ckpt = paths.checkpoints / "final"
+        if final_ckpt.is_dir():
+            checkpoint_path = final_ckpt
+        elif paths.checkpoints.is_dir():
+            candidates = sorted(p for p in paths.checkpoints.iterdir() if p.is_dir())
+            checkpoint_path = candidates[-1] if candidates else None
+        else:
+            checkpoint_path = None
     if checkpoint_path is None or not checkpoint_path.is_dir():
         raise ConfigError(
             f"no checkpoint found under {paths.checkpoints}",
