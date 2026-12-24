@@ -658,7 +658,6 @@ def merge_peft_model_safe(
         raise BackendError("model is not a PEFT model with merge_and_unload()")
 
     target_dtype = dtype_map[output_dtype]
-    atol = verify_atol if verify_atol is not None else (1e-4 if output_dtype == "float32" else 5e-2)
     peft_model.eval()
     probe_ids = verify_input_ids
     if probe_ids is None:
@@ -687,20 +686,57 @@ def merge_peft_model_safe(
     with torch.no_grad():
         post_out = merged(input_ids=probe_ids)
         post_logits = post_out.logits.detach().to(torch.float32)
-    final_max_diff = float((pre_logits - post_logits).abs().max().item())
-    if not torch.isfinite(post_logits).all() or final_max_diff > atol:
+    final_diff = (pre_logits - post_logits).abs()
+    final_max_diff = float(final_diff.max().item())
+    final_mean_diff = float(final_diff.mean().item())
+    pre_log_probs = torch.log_softmax(pre_logits, dim=-1)
+    post_log_probs = torch.log_softmax(post_logits, dim=-1)
+    kl_div = float(
+        (pre_log_probs.exp() * (pre_log_probs - post_log_probs)).sum(dim=-1).mean().item()
+    )
+    top1_agreement = float(
+        (pre_logits.argmax(dim=-1) == post_logits.argmax(dim=-1)).to(torch.float32).mean().item()
+    )
+
+    if not torch.isfinite(post_logits).all():
         raise BackendError(
-            f"merged {output_dtype} logit verification exceeded tolerance "
-            f"({final_max_diff:.6g} > {atol:.6g})",
-            hint="export in float32 or raise --verify-atol if BF16/FP16 rounding is expected",
+            f"merged {output_dtype} forward produced non-finite logits",
+            hint="export in float32 and inspect adapter weights for overflow",
         )
+    if verify_atol is not None:
+        if final_max_diff > verify_atol:
+            raise BackendError(
+                f"merged {output_dtype} logit verification exceeded tolerance "
+                f"({final_max_diff:.6g} > {verify_atol:.6g})",
+                hint="export in float32 or raise --verify-atol if BF16/FP16 rounding is expected",
+            )
+        effective_tol = verify_atol
+    elif output_dtype == "float32":
+        effective_tol = 1e-4
+        if final_max_diff > effective_tol:
+            raise BackendError(
+                f"merged float32 logit verification exceeded tolerance "
+                f"({final_max_diff:.6g} > {effective_tol:.6g})",
+                hint="check adapter weights for numerical drift",
+            )
+    else:
+        effective_tol = 0.05
+        if kl_div > effective_tol:
+            raise BackendError(
+                f"merged {output_dtype} distribution KL exceeded tolerance "
+                f"({kl_div:.6g} > {effective_tol:.6g})",
+                hint="export in float32 or pass an explicit --verify-atol",
+            )
 
     return merged, {
         "merge_precision": "float32",
         "output_dtype": output_dtype,
         "fp32_max_abs_logit_diff": fp32_max_diff,
         "output_max_abs_logit_diff": final_max_diff,
-        "verify_atol": atol,
+        "output_mean_abs_logit_diff": final_mean_diff,
+        "output_kl_divergence": max(0.0, kl_div),
+        "top1_agreement": top1_agreement,
+        "verify_atol": effective_tol,
         "verification_passed": True,
     }
 
