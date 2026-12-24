@@ -241,7 +241,7 @@ def _build_rl_config(
         engine = {
             "managed": True,
             "host": "127.0.0.1",
-            "startup_timeout_seconds": 240.0,
+            "startup_timeout_seconds": 180.0,
             "request_timeout_seconds": 180.0,
             "memory_fraction": vllm_mem_frac,
             "logprob_source": "hf_recompute",
@@ -249,6 +249,7 @@ def _build_rl_config(
             "dtype": "auto",
             "allow_unpinned_version": True,
             "sleep_mode": vllm_sleep_mode,
+            "enforce_eager": True,
             "max_lora_rank": max(lora_r, 32),
             "offline": False,
         }
@@ -479,6 +480,7 @@ def run_rollout_backend_comparison(
                 "rollout_logprobs_mismatch": mismatch,
             }
         except Exception as exc:
+            print(f"[speed-{backend_name}] ERROR: {type(exc).__name__}: {exc}", flush=True)
             results[backend_name] = {
                 "status": "error",
                 "error": f"{type(exc).__name__}: {exc}",
@@ -520,6 +522,7 @@ def run_arm(
     vllm_sleep_mode: bool,
     vllm_mem_frac: float,
     run_export_and_scaleout: bool = False,
+    shared_step0_eval: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Run one RLVR training arm with periodic held-out GSM8K evaluation."""
     out_dir = work_dir / f"arm_{arm_name}"
@@ -549,10 +552,13 @@ def run_arm(
     t0 = time.perf_counter()
     torch.cuda.reset_peak_memory_stats()
     with OPDTrainer.from_config(cfg, reward_provider=GSM8KRewardProvider()) as trainer:
-        # Step 0 baseline eval
-        base_eval = evaluate_gsm8k_greedy(
-            trainer, test_rows, max_new_tokens=max_response_length, batch_size=32
-        )
+        # Step 0 baseline eval (deterministic T=0 on identical base weights; reuse across arms)
+        if shared_step0_eval is not None:
+            base_eval = dict(shared_step0_eval)
+        else:
+            base_eval = evaluate_gsm8k_greedy(
+                trainer, test_rows, max_new_tokens=max_response_length, batch_size=50
+            )
         eval_history.append({"step": 0, **base_eval})
         print(
             f"[{arm_name}] step=0 held-out GSM8K EM={base_eval['exact_match_accuracy'] * 100:.1f}% "
@@ -568,7 +574,7 @@ def run_arm(
             trainer.train()
             done += step_chunk
             ev = evaluate_gsm8k_greedy(
-                trainer, test_rows, max_new_tokens=max_response_length, batch_size=32
+                trainer, test_rows, max_new_tokens=max_response_length, batch_size=50
             )
             eval_history.append({"step": trainer.global_step, **ev})
             print(
@@ -717,6 +723,7 @@ def main() -> None:
         ("dapo_gspo", "dapo", "gspo", 0.2, 0.28, 64, True),
     ]
     arms_out: dict[str, Any] = {}
+    shared_step0: dict[str, Any] | None = None
     for arm_name, alg, pl_mode, c_lo, c_hi, ov_buf, do_export in arms_spec:
         arms_out[arm_name] = run_arm(
             arm_name=arm_name,
@@ -740,7 +747,12 @@ def main() -> None:
             vllm_sleep_mode=True,
             vllm_mem_frac=args.vllm_mem_frac,
             run_export_and_scaleout=do_export,
+            shared_step0_eval=shared_step0,
         )
+        if shared_step0 is None and arms_out[arm_name]["eval_history"]:
+            shared_step0 = {
+                k: v for k, v in arms_out[arm_name]["eval_history"][0].items() if k != "step"
+            }
     payload["rlvr_arms"] = arms_out
     args.out_json.parent.mkdir(parents=True, exist_ok=True)
     args.out_json.write_text(json.dumps(payload, indent=2), encoding="utf-8")

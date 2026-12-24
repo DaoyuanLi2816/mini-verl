@@ -668,7 +668,7 @@ class VLLMGenerationBackend:
     def generate(self, requests: Sequence[GenerationRequest]) -> GenerationBatch:
         identity = self._validate_requests(requests)
         started = time.perf_counter()
-        with ThreadPoolExecutor(max_workers=min(len(requests), 8)) as executor:
+        with ThreadPoolExecutor(max_workers=min(len(requests), 32)) as executor:
             completed = list(executor.map(self._complete, requests))
         elapsed = time.perf_counter() - started
         divisor = len(completed)
