@@ -4,9 +4,19 @@ Current maintainer handoff for **miniVERL** (`mini-verl` package, `miniverl`
 CLI). `release-state.yaml` is the canonical version source; this page indexes
 current product and evidence state rather than repeating release history.
 
-Last updated: 2026-12-23.
+Last updated: 2026-12-24.
 
 Canonical release state: stable `v0.17.0` (`ca8017fac9f5c30cc254f37a45fef65132b9d7f3`), development `0.17.1.dev0`.
+
+## Current development (`0.17.1.dev0`, preparing `v0.18.0`)
+
+- Adds all six universal single-GPU RL / `verl v0.10.0` pillars on development `main` while preserving profiles `v1`–`v5` and all 39 frozen historical benchmark files byte-identically:
+  1. Managed localhost vLLM RL rollout (`logprob_source="hf_recompute"`, `sleep_mode`, explicit `--model` fix, `rollout_logprobs_mismatch`) and chunked `selected_token_log_probs` (`14.24x` peak log-prob VRAM reduction on L4).
+  2. Immutable `verl-rl-v0.10-single-gpu-v6` profile (`direct_v6.py`) with DAPO (asymmetric clip + overlong shaping), chunked-exact GSPO, CISPO, and `forward_kl_topk_tail`.
+  3. `miniverl scale-out` cluster launch generator + FP32-verified `miniverl export-merged` standalone HF checkpoint exporter.
+  4. Zero-core-dependency W&B / TensorBoard trackers, `SimpleInteraction` multi-turn plugin API with automatic observation loss masking, `CountdownEnvironment`, and `verl`-compatible GSM8K/Countdown RLVR verifiers.
+  5. Expanded `ArchitectureAdapter` (`Llama`, `Mistral`, `Gemma2/3`, `Qwen3Moe`, `Olmoe`), optional `PairJudgeRewardProvider`, `canifinetune` VRAM advisor, and 3 turnkey Colab notebooks (`notebooks/`).
+  6. Archived live NVIDIA L4 (22.03 GiB) evidence: `benchmarks/rlvr-v018-v1/l4-gsm8k-rlvr-vllm-v018.json` (`2.52x` vLLM RL speedup, `14.24x` chunked log-prob VRAM savings, 3-arm GSM8K RLVR + `export-merged` + `scale-out`) and `benchmarks/multigpu-single-gpu-v1/l4-multiarch-v018.json` (5/6 architectures passed + transparent Gemma 3 BF16 KL guard finding).
 
 ## Release state
 

@@ -60,8 +60,10 @@ miniverl run --verl-config-path /path/to/verl/trainer/config \
 | 你想做什么 | 从这里开始 | 得到什么 |
 | --- | --- | --- |
 | **用奖励训练** | [PPO / GRPO 工作流](docs/for-verl-users.md) | 训练后的 adapter、奖励日志和可恢复检查点 |
+| **使用 v0.10 DAPO/GSPO/CISPO 与 vLLM RL** | [verl v0.10 与现代 RL 算法](docs/v010-algorithms.md) | 托管本地 vLLM RL（实测 **2.52x** 加速）、分块 log-prob（**14.24x** 显存削减）与 DAPO/GSPO/CISPO |
 | **蒸馏教师模型** | [OPD 快速上手](docs/opd-quickstart.md) | 学生在自己生成的轨迹上接受教师反馈 |
-| **迁移到更大的训练环境** | [导出与交接](docs/verl-opd-scaleout.md) | PEFT、Parquet、配置文件，以及待完成配置的报告 |
+| **定制多轮 Agent 与实验追踪** | [自定义 Interaction 与追踪](docs/custom-interactions.md) | 工具观察 token 自动 loss masking、Countdown/GSM8K 验证器与 W&B/TensorBoard |
+| **迁移到多卡集群** | [安全合并与集群扩展](docs/ecosystem.md) | FP32 校验合并权重（`export-merged`）与多卡 `verl` 集群启动包（`scale-out`） |
 
 原生 recipe 还支持 SFT、DPO 和离线 KD。
 [硬件规划](docs/hardware-planning.md) 帮你根据显存安排工作负载。
@@ -103,6 +105,26 @@ LM-head 维度防护拦截）。
 <picture>
   <source media="(max-width: 760px)" srcset="docs/multigpu-single-gpu-v1-mobile.svg">
   <img src="docs/multigpu-single-gpu-v1.svg" alt="在 Tesla T4、RTX 4080、NVIDIA L4 与 A100-80GB 四款单卡上从 0.6B 到 7B 的 PPO、GRPO、OPD 峰值显存实测与逐字节续训覆盖图。">
+</picture>
+
+在 **NVIDIA L4（22.03 GiB）** 的最新实测（`0.17.1.dev0` / 面向 v0.18）中，托管本地
+**vLLM RL rollout**（`sleep_mode=true` + HF actor 精确重算 + `verl v0.10.0`
+`rollout_logprobs_mismatch` 诊断）将 `Qwen2.5-1.5B-Instruct` 的 GSM8K RL 稳态吞吐从
+**97.5 tok/s**（`hf_cached`）提升至 **246.1 tok/s**（**2.52x 加速**，实时记录
+`0.77%` 采样器偏移）；分块 `selected_token_log_probs` 将 1,024-token 峰值 log-prob
+增量显存从 **1,782.0 MiB 降至 125.1 MiB（14.24x 削减**，`max |diff| = 0.0`）。在
+GSM8K 三臂对比（各 512 条 rollout，`n=100` held-out greedy EM）中，`grpo_vanilla`、
+`dr_grpo_vanilla` 与 `dapo_gspo` 均从基线 **68.0%** 提升至 **69.0%**（`dapo_gspo`
+第 4 步峰值达 **70.0%** 且平均回复缩短 6.4 token），并实机通过 `export-merged`
+（`fp32_diff=3.76e-5`，`bf16_kl=0.0283`）与 8 卡 `verl v0.10.0` `scale-out`。多架构
+L4 实测覆盖 **Qwen2**、**Qwen3**、**Llama**、**Mistral** 与 **6.79B OLMoE MoE
+（NF4，13.03 GiB）**，并如实记录了 **Gemma 3** 导出时触发的 BF16 KL 安全护栏。
+[L4 RLVR 与多架构实测报告](docs/rlvr-benchmark.md) ·
+[Colab Notebook 与生态整合](docs/ecosystem.md)。
+
+<picture>
+  <source media="(max-width: 760px)" srcset="docs/rlvr-v018-speed-memory-mobile.svg">
+  <img src="docs/rlvr-v018-speed-memory.svg" alt="NVIDIA L4 实测：vLLM sleep_mode 实现 2.52x RL rollout 加速，分块 selected_token_log_probs 削减 14.24x 峰值显存。">
 </picture>
 
 任务效果见[计算器实验](docs/benchmarking.md)、

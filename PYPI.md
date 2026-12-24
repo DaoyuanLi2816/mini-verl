@@ -63,8 +63,10 @@ Hydra or quantization dependencies; choose the CUDA PyTorch build separately.
 | You want to… | Start here | Take away |
 | --- | --- | --- |
 | **Train with rewards** | [PPO / GRPO walkthrough](https://github.com/DaoyuanLi2816/mini-verl/blob/main/docs/for-verl-users.md) | A trained adapter, reward logs and resumable checkpoints |
+| **Use v0.10 DAPO/GSPO/CISPO + vLLM RL** | [verl v0.10 & modern RL](https://github.com/DaoyuanLi2816/mini-verl/blob/main/docs/v010-algorithms.md) | Managed localhost vLLM RL (`2.52x` faster), chunked log-probs (`14.24x` less VRAM), and DAPO/GSPO/CISPO |
 | **Distill a teacher** | [OPD quickstart](https://github.com/DaoyuanLi2816/mini-verl/blob/main/docs/opd-quickstart.md) | A student trained on its own rollouts with teacher feedback |
-| **Move to a larger setup** | [Export and hand off](https://github.com/DaoyuanLi2816/mini-verl/blob/main/docs/verl-opd-scaleout.md) | PEFT, Parquet and config files, plus a report of remaining setup |
+| **Build custom multi-turn agents** | [Custom interactions & tracking](https://github.com/DaoyuanLi2816/mini-verl/blob/main/docs/custom-interactions.md) | Automatic tool-observation loss masking, Countdown/GSM8K RLVR verifiers, and W&B/TensorBoard tracking |
+| **Move to a larger setup** | [Export & cluster scale-out](https://github.com/DaoyuanLi2816/mini-verl/blob/main/docs/ecosystem.md) | FP32-verified merged HF weights (`export-merged`) and a multi-GPU `verl` launch bundle (`scale-out`) |
 
 SFT, DPO and offline KD are also available through native recipes.
 [Hardware planning](https://github.com/DaoyuanLi2816/mini-verl/blob/main/docs/hardware-planning.md) helps fit a workload to your GPU.
@@ -109,6 +111,28 @@ Ampere `sm_80` NF4 OPD replay and Qwen2.5-3B/7B LM-head dimension guarding).
 <picture>
   <source media="(max-width: 760px)" srcset="https://raw.githubusercontent.com/DaoyuanLi2816/mini-verl/main/docs/multigpu-single-gpu-v1-mobile.svg">
   <img src="https://raw.githubusercontent.com/DaoyuanLi2816/mini-verl/main/docs/multigpu-single-gpu-v1.svg" alt="Peak reserved VRAM measured across Tesla T4 (fp16), RTX 4080 (bf16), NVIDIA L4 (bf16), and A100-80GB (bf16) from 0.6B to 7B PPO, GRPO, and OPD workloads with byte-exact checkpoint resume.">
+</picture>
+
+On **NVIDIA L4 (22.03 GiB)** (`0.17.1.dev0` / upcoming v0.18), managed localhost
+**vLLM RL rollout** (`sleep_mode=true` + exact HF actor recompute + `verl v0.10.0`
+`rollout_logprobs_mismatch` diagnostics) accelerated `Qwen2.5-1.5B-Instruct`
+GSM8K RL from **97.5 tok/s** (`hf_cached`) to **246.1 tok/s** (**2.52x speedup**,
+`0.77%` logged sampler drift), while chunked `selected_token_log_probs` reduced
+1,024-token peak log-prob VRAM from **1,782.0 MiB to 125.1 MiB (14.24x reduction**,
+`max |diff| = 0.0`). Across three matched GSM8K RLVR arms (512 rollouts/arm,
+`n=100` held-out greedy EM), `grpo_vanilla`, `dr_grpo_vanilla`, and `dapo_gspo`
+rose from **68.0%** baseline to **69.0%** (with `dapo_gspo` peaking at **70.0%**
+at step 4 while shortening responses by 6.4 tokens), followed by verified
+`export-merged` (`fp32_diff=3.76e-5`, `bf16_kl=0.0283`) and 8-GPU `verl v0.10.0`
+`scale-out`. Live multi-architecture L4 smoke verified **Qwen2**, **Qwen3**,
+**Llama**, **Mistral**, and **6.79B OLMoE MoE (NF4, 13.03 GiB)**, plus transparent
+BF16 KL guard diagnostics on **Gemma 3**.
+[L4 RLVR & multi-arch report](https://github.com/DaoyuanLi2816/mini-verl/blob/main/docs/rlvr-benchmark.md) ·
+[Colab notebooks & ecosystem](https://github.com/DaoyuanLi2816/mini-verl/blob/main/docs/ecosystem.md).
+
+<picture>
+  <source media="(max-width: 760px)" srcset="https://raw.githubusercontent.com/DaoyuanLi2816/mini-verl/main/docs/rlvr-v018-speed-memory-mobile.svg">
+  <img src="https://raw.githubusercontent.com/DaoyuanLi2816/mini-verl/main/docs/rlvr-v018-speed-memory.svg" alt="NVIDIA L4 measurements showing 2.52x RL rollout speedup with vLLM sleep mode and 14.24x peak VRAM reduction for chunked selected-token log-probs.">
 </picture>
 
 For task outcomes, read the [calculator study](https://github.com/DaoyuanLi2816/mini-verl/blob/main/docs/benchmarking.md),

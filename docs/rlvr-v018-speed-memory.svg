@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 360" width="960" height="360" role="img" aria-label="miniVERL v0.18 NVIDIA L4 RL rollout speedup (2.52x with vLLM) and chunked selected-token log-prob VRAM reduction (14.24x)">
+  <rect width="960" height="360" rx="14" fill="#f8fafc"/>
+  <rect x="1" y="1" width="958" height="358" rx="13" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
+
+  <text x="32" y="40" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="20" font-weight="700" fill="#0f172a">Single-GPU RL Speed &amp; Memory on NVIDIA L4 (Qwen2.5-1.5B-Instruct)</text>
+  <text x="32" y="64" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" fill="#475569">Measured on 22.03 GiB L4 (torch 2.14, vLLM 0.35.0, V=151,936, 64 rollouts/step)</text>
+
+  <!-- Left card: RL Rollout Throughput -->
+  <rect x="28" y="84" width="440" height="244" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="48" y="114" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="15" font-weight="700" fill="#0f172a">RL Rollout Speed (tok/s, higher is better)</text>
+  <rect x="48" y="124" width="142" height="26" rx="13" fill="#ccfbf1"/>
+  <text x="119" y="142" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" font-weight="700" fill="#0f766e">2.52x faster RL</text>
+
+  <text x="48" y="182" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" font-weight="600" fill="#334155">hf_cached (eager KV cache)</text>
+  <rect x="48" y="192" width="93.8" height="28" rx="6" fill="#94a3b8"/>
+  <text x="151.8" y="211" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="15" font-weight="700" fill="#334155">97.5 tok/s</text>
+
+  <text x="48" y="252" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" font-weight="600" fill="#0f766e">vLLM RL + sleep_mode + HF recompute</text>
+  <rect x="48" y="262" width="236.6" height="28" rx="6" fill="#0f766e"/>
+  <text x="294.6" y="281" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="15" font-weight="700" fill="#0f766e">246.1 tok/s</text>
+
+  <text x="48" y="314" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" fill="#475569">Logged sampler drift: 0.77% mismatch (&gt;0.1)</text>
+
+  <!-- Right card: Chunked Log-Prob Delta VRAM -->
+  <rect x="492" y="84" width="440" height="244" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="512" y="114" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="15" font-weight="700" fill="#0f172a">1024-Tok Log-Prob VRAM (MiB, lower is better)</text>
+  <rect x="512" y="124" width="166" height="26" rx="13" fill="#dbeafe"/>
+  <text x="595" y="142" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" font-weight="700" fill="#1d4ed8">14.24x less VRAM</text>
+
+  <text x="512" y="182" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" font-weight="600" fill="#334155">Unchunked [T, V] fp32 logits</text>
+  <rect x="512" y="192" width="234.5" height="28" rx="6" fill="#f59e0b"/>
+  <text x="756.5" y="211" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="15" font-weight="700" fill="#b45309">1,782.0 MiB</text>
+
+  <text x="512" y="252" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" font-weight="600" fill="#1d4ed8">Chunked selected_token_log_probs (c=64)</text>
+  <rect x="512" y="262" width="16.5" height="28" rx="6" fill="#2563eb"/>
+  <text x="538.5" y="281" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="15" font-weight="700" fill="#1d4ed8">125.1 MiB</text>
+
+  <text x="512" y="314" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" fill="#475569">Saved 1,656.9 MiB · max |diff| = 0.0 (exact)</text>
+</svg>

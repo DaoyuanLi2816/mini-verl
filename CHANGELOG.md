@@ -6,6 +6,24 @@ All notable changes to miniVERL are recorded here. The format follows
 
 ## [Unreleased]
 
+### Fast single-GPU RL, verl v0.10.0 alignment, research ergonomics & scale-out
+
+- **Managed localhost vLLM rollout for RL & chunked selected-token log-probs**:
+  - Unlock `rollout.backend=vllm` for `run.mode=rl` via `rollout.engine.logprob_source="hf_recompute"`, adding vLLM sleep/wake (`sleep_mode`), auto dtype resolution, unpinned vLLM version opt-in, 32-way request concurrency, explicit `--model` flag fix for `vllm.entrypoints.openai.api_server` (fixing silent fallback to `Qwen/Qwen3-0.6B` on non-0.6B models), and upstream `verl v0.10.0` `rollout_logprobs_mismatch` diagnostics while keeping PG-k1 direct GKD fail-closed.
+  - Add `CausalLMBackend.selected_token_log_probs` / `selected_token_log_probs_with_raw` using chunked fused negative cross-entropy, eliminating full `[T, V]` `float32` logit materialization in RL reference KL and actor recomputation (`1,782.0 MiB -> 125.1 MiB`, **14.24x** reduction at 1,024 tokens on Qwen2.5-1.5B, `max |diff| = 0.0`).
+- **Immutable `verl-rl-v0.10-single-gpu-v6` profile & modern RL objectives**:
+  - Add `verl-rl-v0.10-single-gpu-v6` (`src/miniverl/bridge/direct_v6.py`, leaving v1–v5 byte-identical) accepting `verl v0.10.0` defaults (`use_fused_kernels`, `use_remove_padding`, `use_dynamic_bsz`, structured `rollout.quantization.*`), automatic `custom_reward_function.{path,name}` binding (behind `--trust-reward-code`), **DAPO** (`algorithm.name=dapo` + asymmetric clip + soft overlong reward shaping), **GSPO** (sequence-level geometric-mean importance ratio with chunked O(`chunk_size * V`) equivalence), **CISPO** (detached clipped importance-sampling surrogate), and **`forward_kl_topk_tail`** (`(K+1)`-category tail-aware top-k forward KL).
+- **Seamless single-GPU -> cluster scale-out & safe HF weight merge**:
+  - Add `miniverl scale-out` (`src/miniverl/bridge/scaleout.py`) translating single-GPU runs/recipes into executable `verl.trainer.main_ppo` multi-GPU/multi-node launch bundles (`run_verl_cluster.sh`, `cluster_overrides.yaml`, `single_gpu_vs_cluster.json`).
+  - Add `miniverl export-merged` & `merge_peft_model_safe` (`src/miniverl/models/adapter_io.py`) performing CPU FP32 LoRA merge with strict FP32 logit check (`<= 1e-3`) and post-cast BF16/FP16 KL divergence verification.
+- **Research ergonomics, multi-architecture adapters & ecosystem synergy**:
+  - Add zero-core-dependency W&B and TensorBoard trackers (`src/miniverl/reporting/trackers.py`, `report.trackers`).
+  - Add `SimpleInteraction` / `InteractionEnvironment` multi-turn plugin API with automatic `SpanType.TOOL_RESULT` observation loss masking, built-in `CountdownEnvironment`, and `verl`-compatible `gsm8k_compute_score` / `countdown_compute_score` (`src/miniverl/rewards/rlvr.py`).
+  - Expand `TESTED_ARCHITECTURES` and `ArchitectureAdapter` to support `LlamaForCausalLM`, `MistralForCausalLM`, `Gemma2ForCausalLM`, `Gemma3ForCausalLM`, `Gemma3ForConditionalGeneration`, `Qwen3MoeForCausalLM`, and `OlmoeForCausalLM` (`is_moe` detection).
+  - Add optional `PairJudgeRewardProvider` (`src/miniverl/rewards/pairjudge.py`), `canifinetune` VRAM preflight bridge (`src/miniverl/utils/vram_advisor.py`), and 3 turnkey Colab notebooks under `notebooks/`.
+- **Live NVIDIA L4 (22.03 GiB) empirical evidence**:
+  - Archive verified L4 GSM8K RLVR + vLLM RL speedup (`246.1` vs `97.5 tok/s` = **2.52x**, `0.77%` mismatch) + 3-arm GRPO/Dr.GRPO/DAPO+GSPO study (`benchmarks/rlvr-v018-v1/l4-gsm8k-rlvr-vllm-v018.json`) and 6-architecture L4 smoke (`benchmarks/multigpu-single-gpu-v1/l4-multiarch-v018.json`), with desktop/mobile SVGs (`docs/rlvr-v018-speed-memory*.svg`).
+
 ## [0.17.0] - 2026-12-23
 
 ### Universal single-GPU runtime and multi-architecture coverage

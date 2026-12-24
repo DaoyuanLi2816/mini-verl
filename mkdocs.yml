@@ -47,6 +47,10 @@ nav:
   - PPO and GRPO walkthrough: local-rl-workflow.md
   - Upstream compatibility corpus: verl-compatibility-corpus.md
   - Single-GPU verl RL: verl-rl-runtime.md
+  - verl v0.10 & modern RL (DAPO/GSPO/CISPO): v010-algorithms.md
+  - L4 RLVR & multi-arch benchmarks: rlvr-benchmark.md
+  - Custom interactions & tracking: custom-interactions.md
+  - Ecosystem & Colab notebooks: ecosystem.md
   - Compatibility profiles: profiles/index.md
   - PG-k1 semantic ADR: adr/0010-verl-v0.8-pg-k1-contract.md
   - Config overrides: config-overrides.md

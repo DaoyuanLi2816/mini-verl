@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 560" width="420" height="560" role="img" aria-label="miniVERL v0.18 NVIDIA L4 RL rollout speedup and chunked log-prob VRAM reduction">
+  <rect width="420" height="560" rx="14" fill="#f8fafc"/>
+  <rect x="1" y="1" width="418" height="558" rx="13" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
+
+  <text x="20" y="36" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="17" font-weight="700" fill="#0f172a">NVIDIA L4 RL Speed &amp; VRAM</text>
+  <text x="20" y="58" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="13" fill="#475569">Qwen2.5-1.5B · 22.03 GiB L4 · V=151,936</text>
+
+  <!-- Card 1 -->
+  <rect x="16" y="76" width="388" height="224" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="32" y="104" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="15" font-weight="700" fill="#0f172a">RL Rollout Throughput (tok/s)</text>
+  <rect x="32" y="114" width="136" height="24" rx="12" fill="#ccfbf1"/>
+  <text x="100" y="131" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="13" font-weight="700" fill="#0f766e">2.52x faster RL</text>
+
+  <text x="32" y="166" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="13" font-weight="600" fill="#334155">hf_cached (KV cache)</text>
+  <rect x="32" y="174" width="86.2" height="24" rx="5" fill="#94a3b8"/>
+  <text x="126.2" y="191" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" font-weight="700" fill="#334155">97.5 tok/s</text>
+
+  <text x="32" y="226" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="13" font-weight="600" fill="#0f766e">vLLM RL + sleep_mode</text>
+  <rect x="32" y="234" width="217.7" height="24" rx="5" fill="#0f766e"/>
+  <text x="257.7" y="251" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" font-weight="700" fill="#0f766e">246.1 tok/s</text>
+
+  <text x="32" y="284" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="13" fill="#475569">Logged sampler drift: 0.77% (&gt;0.1)</text>
+
+  <!-- Card 2 -->
+  <rect x="16" y="316" width="388" height="224" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="32" y="344" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="15" font-weight="700" fill="#0f172a">1024-Tok Log-Prob Peak VRAM</text>
+  <rect x="32" y="354" width="150" height="24" rx="12" fill="#dbeafe"/>
+  <text x="107" y="371" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="13" font-weight="700" fill="#1d4ed8">14.24x less VRAM</text>
+
+  <text x="32" y="406" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="13" font-weight="600" fill="#334155">Unchunked [T, V] logits</text>
+  <rect x="32" y="414" width="206.3" height="24" rx="5" fill="#f59e0b"/>
+  <text x="246.3" y="431" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" font-weight="700" fill="#b45309">1,782.0 MiB</text>
+
+  <text x="32" y="466" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="13" font-weight="600" fill="#1d4ed8">Chunked log-probs (c=64)</text>
+  <rect x="32" y="474" width="14.5" height="24" rx="5" fill="#2563eb"/>
+  <text x="54.5" y="491" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" font-weight="700" fill="#1d4ed8">125.1 MiB</text>
+
+  <text x="32" y="524" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="13" fill="#475569">Saved 1,656.9 MiB · max |diff| = 0.0</text>
+</svg>
