@@ -233,6 +233,7 @@ def _build_rl_config(
     lora_r: int = 16,
     vllm_sleep_mode: bool = True,
     vllm_mem_frac: float = 0.45,
+    save_every_cycles: int = 0,
     seed: int = 42,
 ) -> RunConfig:
     total_trajs = prompts_per_cycle * samples_per_prompt
@@ -346,7 +347,7 @@ def _build_rl_config(
                 "max_grad_norm": 1.0,
                 "lr_schedule": "cosine",
                 "warmup_steps": max(1, cycles // 10),
-                "save_every_cycles": 0,
+                "save_every_cycles": save_every_cycles,
                 "eval_every_cycles": 0,
                 "log_every_steps": 1,
             },
@@ -499,6 +500,53 @@ def run_rollout_backend_comparison(
     return results
 
 
+def load_existing_speed_benchmark(reuse_dir: Path) -> dict[str, Any]:
+    """Parse already-completed Part A speed runs from ``reuse_dir``."""
+    results: dict[str, Any] = {}
+    for backend_name in ("hf_cached", "vllm"):
+        base = reuse_dir / f"speed_{backend_name}"
+        if not base.is_dir():
+            continue
+        run_dirs = sorted(
+            p for p in base.iterdir() if p.is_dir() and (p / "metrics.jsonl").is_file()
+        )
+        if not run_dirs:
+            continue
+        run_dir = run_dirs[-1]
+        curve = _extract_cycle_curve(run_dir)
+        if not curve:
+            continue
+        total_gen_tok = sum(int(c.get("generated_tokens") or 0) for c in curve)
+        rollout_secs = [float(c.get("rollout_seconds") or 0.0) for c in curve]
+        steady_rollout_s = rollout_secs[-1] if len(rollout_secs) >= 2 else sum(rollout_secs)
+        steady_gen_tok = int(curve[-1].get("generated_tokens") or 0)
+        mismatch = (curve[-1].get("rollout_execution") or {}).get("rollout_logprobs_mismatch")
+        peak_vram = max((float(c.get("peak_vram_gib") or 0.0) for c in curve), default=0.0)
+        wall = sum(float(c.get("cycle_seconds") or 0.0) for c in curve)
+        results[backend_name] = {
+            "status": "ok",
+            "reused_from": str(run_dir),
+            "wall_seconds": round(wall, 2),
+            "cycles": curve,
+            "total_generated_tokens": total_gen_tok,
+            "cycle1_rollout_seconds": round(rollout_secs[0], 3) if rollout_secs else None,
+            "steady_cycle_rollout_seconds": round(steady_rollout_s, 3),
+            "steady_rollout_tokens_per_second": round(
+                steady_gen_tok / max(steady_rollout_s, 1e-6), 1
+            ),
+            "peak_vram_gib": round(peak_vram, 3),
+            "rollout_logprobs_mismatch": mismatch,
+        }
+    if (
+        results.get("hf_cached", {}).get("status") == "ok"
+        and results.get("vllm", {}).get("status") == "ok"
+    ):
+        hf_tps = results["hf_cached"]["steady_rollout_tokens_per_second"]
+        vllm_tps = results["vllm"]["steady_rollout_tokens_per_second"]
+        results["vllm_vs_hf_cached_speedup"] = round(vllm_tps / max(hf_tps, 1e-6), 2)
+    return results
+
+
 def run_arm(
     *,
     arm_name: str,
@@ -524,8 +572,11 @@ def run_arm(
     run_export_and_scaleout: bool = False,
     shared_step0_eval: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Run one RLVR training arm with periodic held-out GSM8K evaluation."""
+    """Run one RLVR training arm with step-0, mid-point checkpoint, and final GSM8K eval."""
+    from miniverl.checkpoints.io import load_checkpoint
+
     out_dir = work_dir / f"arm_{arm_name}"
+    save_every = eval_interval if 0 < eval_interval < cycles else 0
     cfg = _build_rl_config(
         name=f"gsm8k-{arm_name}",
         model_id=model_id,
@@ -547,12 +598,12 @@ def run_arm(
         overlong_buffer_len=overlong_buffer_len,
         vllm_sleep_mode=vllm_sleep_mode,
         vllm_mem_frac=vllm_mem_frac,
+        save_every_cycles=save_every,
     )
     eval_history: list[dict[str, Any]] = []
     t0 = time.perf_counter()
     torch.cuda.reset_peak_memory_stats()
     with OPDTrainer.from_config(cfg, reward_provider=GSM8KRewardProvider()) as trainer:
-        # Step 0 baseline eval (deterministic T=0 on identical base weights; reuse across arms)
         if shared_step0_eval is not None:
             base_eval = dict(shared_step0_eval)
         else:
@@ -566,26 +617,52 @@ def run_arm(
             flush=True,
         )
 
-        # Train in blocks of eval_interval cycles so we record intermediate held-out accuracy
-        done = 0
-        while done < cycles:
-            step_chunk = min(eval_interval, cycles - done)
-            trainer.config.train.cycles = done + step_chunk
-            trainer.train()
-            done += step_chunk
-            ev = evaluate_gsm8k_greedy(
-                trainer, test_rows, max_new_tokens=max_response_length, batch_size=50
-            )
-            eval_history.append({"step": trainer.global_step, **ev})
-            print(
-                f"[{arm_name}] step={trainer.global_step} held-out GSM8K "
-                f"EM={ev['exact_match_accuracy'] * 100:.1f}% "
-                f"({ev['exact_match_count']}/{ev['n_eval']})",
-                flush=True,
-            )
-        if run_export_and_scaleout:
-            trainer.save_checkpoint(name="final")
+        result = trainer.train()
+        final_step = int(result.global_step)
+        final_eval = evaluate_gsm8k_greedy(
+            trainer, test_rows, max_new_tokens=max_response_length, batch_size=50
+        )
+        eval_history.append({"step": final_step, **final_eval})
+        print(
+            f"[{arm_name}] step={final_step} held-out GSM8K "
+            f"EM={final_eval['exact_match_accuracy'] * 100:.1f}% "
+            f"({final_eval['exact_match_count']}/{final_eval['n_eval']})",
+            flush=True,
+        )
+
+        # Evaluate intermediate saved checkpoints cleanly without re-creating the trainer
         run_dir = trainer.paths.root
+        ckpt_root = run_dir / "checkpoints"
+        if ckpt_root.is_dir():
+            for ckpt_dir in sorted(p for p in ckpt_root.iterdir() if p.is_dir()):
+                if ckpt_dir.name == "final":
+                    continue
+                state_file = ckpt_dir / "state.json"
+                if not state_file.is_file():
+                    continue
+                state = json.loads(state_file.read_text(encoding="utf-8"))
+                step_num = int(state.get("global_step", 0))
+                if step_num <= 0 or step_num == final_step:
+                    continue
+                load_checkpoint(
+                    ckpt_dir,
+                    backend=trainer.student,
+                    optimizer=None,
+                    device="cuda",
+                    include_optimizer=False,
+                    include_rng=False,
+                )
+                mid_eval = evaluate_gsm8k_greedy(
+                    trainer, test_rows, max_new_tokens=max_response_length, batch_size=50
+                )
+                eval_history.append({"step": step_num, **mid_eval})
+                print(
+                    f"[{arm_name}] step={step_num} (ckpt {ckpt_dir.name}) held-out GSM8K "
+                    f"EM={mid_eval['exact_match_accuracy'] * 100:.1f}% "
+                    f"({mid_eval['exact_match_count']}/{mid_eval['n_eval']})",
+                    flush=True,
+                )
+        eval_history.sort(key=lambda row: int(row["step"]))
 
     wall = time.perf_counter() - t0
     peak_vram = round(torch.cuda.max_memory_allocated() / (1024**3), 3)
@@ -661,6 +738,7 @@ def main() -> None:
     parser.add_argument("--lr", type=float, default=1e-5)
     parser.add_argument("--rollout-backend", default="hf_cached", choices=["hf_cached", "vllm"])
     parser.add_argument("--skip-speed-bench", action="store_true")
+    parser.add_argument("--reuse-speed-dir", type=Path, default=None)
     parser.add_argument("--vllm-mem-frac", type=float, default=0.45)
     parser.add_argument("--work-dir", type=Path, default=Path("/tmp/miniverl_rlvr_study"))
     parser.add_argument("--out-json", type=Path, required=True)
@@ -694,7 +772,13 @@ def main() -> None:
         "torch_version": torch.__version__,
     }
 
-    if not args.skip_speed_bench:
+    if args.reuse_speed_dir is not None:
+        print(
+            f"=== Part A: Reusing completed speed benchmark from {args.reuse_speed_dir} ===",
+            flush=True,
+        )
+        payload["rollout_backend_benchmark"] = load_existing_speed_benchmark(args.reuse_speed_dir)
+    elif not args.skip_speed_bench:
         print("=== Part A: Rollout backend benchmark (hf_cached vs vllm RL) ===", flush=True)
         payload["rollout_backend_benchmark"] = run_rollout_backend_comparison(
             model_id=args.model,
