@@ -82,6 +82,7 @@ def build_vllm_server_command(
         python_executable,
         "-m",
         "vllm.entrypoints.openai.api_server",
+        "--model",
         model_path,
         "--host",
         host,
@@ -205,6 +206,13 @@ def _json_request(
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             body = response.read().decode("utf-8")
+    except urllib.error.HTTPError as exc:
+        detail = ""
+        with suppress(Exception):
+            detail = exc.read().decode("utf-8", errors="replace")[:500]
+        raise RuntimeError(
+            f"managed vLLM request {path} failed: {exc}" + (f" ({detail})" if detail else "")
+        ) from exc
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         raise RuntimeError(f"managed vLLM request {path} failed: {exc}") from exc
     content_type = response.headers.get("Content-Type", "")

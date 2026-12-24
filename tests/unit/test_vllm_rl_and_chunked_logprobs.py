@@ -233,6 +233,7 @@ def test_vllm_command_options_and_auto_dtype() -> None:
             offline=False,
             include_logprobs_mode=False,
         )
+    assert cmd[cmd.index("--model") + 1] == "/models/qwen"
     assert cmd[cmd.index("--dtype") + 1] == "float16"
     assert cmd[cmd.index("--max-lora-rank") + 1] == "32"
     assert "--enable-sleep-mode" in cmd

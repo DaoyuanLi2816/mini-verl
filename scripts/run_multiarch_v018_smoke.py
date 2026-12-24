@@ -21,7 +21,7 @@ import torch
 from miniverl.config.models import LoRAConfig, Precision, Quantization, StudentModelConfig
 from miniverl.models.adapter_io import merge_peft_model_safe
 from miniverl.models.hf import HFBackend
-from miniverl.models.tokenizers import HFTokenizer
+from miniverl.models.tokenizers import HFTokenizerAdapter
 
 DEFAULT_MODELS: list[tuple[str, str, str]] = [
     ("Qwen2ForCausalLM", "Qwen/Qwen2.5-1.5B-Instruct", "none"),
@@ -37,7 +37,7 @@ def smoke_one(label: str, model_id: str, quantization: str) -> dict[str, Any]:
     t0 = time.perf_counter()
     torch.cuda.reset_peak_memory_stats()
     try:
-        tok = HFTokenizer.from_pretrained(model_id)
+        tok = HFTokenizerAdapter.load(model_id)
         spec = StudentModelConfig(
             model_id=model_id,
             dtype=Precision.AUTO,
