@@ -5,27 +5,20 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-import torch
 import yaml
 
-from miniverl.algorithms.advantages import dapo_overlong_reward_penalty
 from miniverl.algorithms.contract import ADVANTAGE_IMPLEMENTATION_VERSION
-from miniverl.algorithms.policy import (
-    cispo_policy_loss,
-    clipped_policy_loss,
-    compute_policy_loss,
-    gspo_policy_loss,
-)
 from miniverl.bridge import direct_v6
 from miniverl.config.models import RunConfig
-from miniverl.losses.chunked import VerlRLTargetProvider, chunked_selected_position_loss
-from miniverl.losses.exact import exact_divergence
-from miniverl.losses.verl_topk import verl_forward_kl_topk_tail
-from miniverl.trainer import OPDTrainer
-from miniverl.training.batching import concatenate_target_providers
+from tests.conftest import requires_torch
 
 
+@requires_torch
 def test_gspo_matches_exact_sequence_geometric_mean_gradient() -> None:
+    import torch
+
+    from miniverl.algorithms.policy import gspo_policy_loss
+
     torch.manual_seed(7)
     cur = torch.randn(3, 6, requires_grad=True)
     old = cur.detach() + 0.15 * torch.randn(3, 6)
@@ -68,8 +61,14 @@ def test_gspo_matches_exact_sequence_geometric_mean_gradient() -> None:
     assert torch.allclose(grad_gspo, cur2.grad.detach(), atol=1e-5)
 
 
+@requires_torch
 @pytest.mark.parametrize("chunk_size", [1, 2, 5, 32])
 def test_gspo_chunked_projection_matches_unchunked_across_trajectories(chunk_size: int) -> None:
+    import torch
+
+    from miniverl.losses.chunked import VerlRLTargetProvider, chunked_selected_position_loss
+    from miniverl.training.batching import concatenate_target_providers
+
     torch.manual_seed(11)
     h1 = torch.randn(7, 16, requires_grad=True)
     h2 = torch.randn(5, 16, requires_grad=True)
@@ -118,7 +117,16 @@ def test_gspo_chunked_projection_matches_unchunked_across_trajectories(chunk_siz
     assert torch.allclose(got_grad, ref_grad, atol=1e-5, rtol=1e-5)
 
 
+@requires_torch
 def test_cispo_keeps_clamped_gradient_on_clipped_tokens() -> None:
+    import torch
+
+    from miniverl.algorithms.policy import (
+        cispo_policy_loss,
+        clipped_policy_loss,
+        compute_policy_loss,
+    )
+
     cur = torch.tensor([-1.0, -0.5, -2.0], requires_grad=True)
     # ratios: exp(0.8)=2.225 (clipped high > 1.28), exp(0)=1.0, exp(-0.8)=0.449 (clipped low < 0.8)
     old = torch.tensor([-1.8, -0.5, -1.2])
@@ -163,7 +171,12 @@ def test_cispo_keeps_clamped_gradient_on_clipped_tokens() -> None:
     assert not torch.allclose(vanilla.per_token_loss, out.per_token_loss.detach())
 
 
+@requires_torch
 def test_dapo_overlong_reward_penalty_shape_and_bounds() -> None:
+    import torch
+
+    from miniverl.algorithms.advantages import dapo_overlong_reward_penalty
+
     penalties = dapo_overlong_reward_penalty(
         [100, 128, 160, 256, 300],
         max_response_length=256,
@@ -178,7 +191,13 @@ def test_dapo_overlong_reward_penalty_shape_and_bounds() -> None:
     )
 
 
+@requires_torch
 def test_verl_forward_kl_topk_tail_is_nonnegative_and_exact_at_full_vocab() -> None:
+    import torch
+
+    from miniverl.losses.exact import exact_divergence
+    from miniverl.losses.verl_topk import verl_forward_kl_topk_tail
+
     torch.manual_seed(19)
     teacher_logits = torch.randn(4, 12)
     student_logits = torch.randn(4, 12, requires_grad=True)
@@ -269,6 +288,7 @@ def test_direct_v6_compiles_dapo_gspo_cispo_overlong_vllm_and_custom_reward(
     assert bad_report["semantic_status"] == "rejected"
 
 
+@requires_torch
 @pytest.mark.parametrize(
     ("algorithm_name", "policy_loss_mode"),
     [("dapo", "vanilla"), ("grpo", "gspo"), ("grpo", "cispo")],
@@ -276,6 +296,8 @@ def test_direct_v6_compiles_dapo_gspo_cispo_overlong_vllm_and_custom_reward(
 def test_toy_rl_trainer_runs_dapo_gspo_cispo_end_to_end(
     tmp_path: Path, algorithm_name: str, policy_loss_mode: str
 ) -> None:
+    from miniverl.trainer import OPDTrainer
+
     cfg = RunConfig.model_validate(
         {
             "run": {

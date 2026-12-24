@@ -6,7 +6,6 @@ import json
 from pathlib import Path
 
 import pytest
-import torch
 from typer.testing import CliRunner
 
 from miniverl.algorithms.contract import ADVANTAGE_IMPLEMENTATION_VERSION
@@ -15,6 +14,7 @@ from miniverl.cli import app
 from miniverl.config.models import RunConfig
 from miniverl.errors import BackendError, ConfigError
 from miniverl.models.adapter_io import merge_peft_model_safe
+from tests.conftest import requires_peft
 
 runner = CliRunner()
 
@@ -165,7 +165,10 @@ def test_scaleout_cli_and_invalid_tp_rejection(tmp_path: Path) -> None:
         )
 
 
+@requires_peft
 def test_merge_peft_model_safe_verifies_logits_and_refuses_quantized(tmp_path: Path) -> None:
+    import torch
+
     transformers = pytest.importorskip("transformers")
     peft = pytest.importorskip("peft")
 

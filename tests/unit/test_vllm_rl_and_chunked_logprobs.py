@@ -7,12 +7,10 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
-import torch
 from pydantic import ValidationError
 
 from miniverl.config.models import RolloutConfig, RolloutEngineConfig, RunConfig
 from miniverl.models.tokenizers import ToyTokenizer
-from miniverl.models.toy import ToyBackend
 from miniverl.runtime.backends.vllm import (
     VLLMGenerationBackend,
     _supports_logprobs_mode_flag,
@@ -27,6 +25,7 @@ from miniverl.runtime.generation import (
     RolloutPolicyIdentity,
     SamplingParameters,
 )
+from tests.conftest import requires_torch
 
 
 def _identity(version: int = 1) -> RolloutPolicyIdentity:
@@ -99,11 +98,16 @@ class _FakeModelBackend:
         (target / "adapter_model.safetensors").write_bytes(b"weights")
 
 
+@requires_torch
 @pytest.mark.parametrize("chunk_size", [1, 2, 5, 32])
 @pytest.mark.parametrize("temperature", [0.7, 1.0, 1.4])
 def test_selected_token_log_probs_matches_unchunked_logits(
     chunk_size: int, temperature: float
 ) -> None:
+    import torch
+
+    from miniverl.models.toy import ToyBackend
+
     tok = ToyTokenizer()
     backend = ToyBackend(tokenizer=tok, model_id="toy-test", seed=17, device="cpu")
     token_ids = [1, 5, 9, 12, 18, 22, 30, 35, 40, 44, 50]
@@ -154,7 +158,10 @@ def test_selected_token_log_probs_matches_unchunked_logits(
     assert torch.allclose(direct, expected_scaled, atol=1e-5, rtol=1e-5)
 
 
+@requires_torch
 def test_selected_token_log_probs_empty_and_validation() -> None:
+    from miniverl.models.toy import ToyBackend
+
     tok = ToyTokenizer()
     backend = ToyBackend(tokenizer=tok, model_id="toy-test", seed=3, device="cpu")
     scaled, raw = backend.selected_token_log_probs_with_raw([1, 2], [], [])

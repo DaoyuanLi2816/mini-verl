@@ -8,7 +8,6 @@ from types import ModuleType, SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import pytest
-import torch
 
 from miniverl.agent.loop import RolloutRunner
 from miniverl.config.models import RolloutConfig
@@ -22,7 +21,6 @@ from miniverl.environments.interaction import (
 from miniverl.errors import MissingDependencyError
 from miniverl.models.adapters import TESTED_ARCHITECTURES, ArchitectureAdapter
 from miniverl.models.tokenizers import ToyTokenizer
-from miniverl.models.toy import ToyBackend
 from miniverl.reporting.trackers import (
     CompositeTracker,
     TensorBoardTracker,
@@ -39,6 +37,7 @@ from miniverl.rewards.rlvr import (
 )
 from miniverl.schemas.trajectory import SpanType
 from miniverl.utils.vram_advisor import estimate_single_gpu_fit
+from tests.conftest import requires_torch, requires_transformers
 
 
 def test_flatten_numeric_metrics_and_trackers(tmp_path: Path) -> None:
@@ -83,7 +82,10 @@ def test_flatten_numeric_metrics_and_trackers(tmp_path: Path) -> None:
     fake_writer.close.assert_called_once()
 
 
+@requires_transformers
 def test_architecture_adapter_supports_llama_mistral_gemma_qwen_and_moe() -> None:
+    import torch
+
     transformers = pytest.importorskip("transformers")
 
     # Dense architectures via tiny random configs
@@ -225,7 +227,10 @@ class _GuessNumberInteraction(SimpleInteraction):
         return ok, 1.0 if ok else 0.0, None
 
 
+@requires_torch
 def test_interaction_environment_masks_tool_observations_and_verifies() -> None:
+    from miniverl.models.toy import ToyBackend
+
     env = InteractionEnvironment(_GuessNumberInteraction(), prompt_style="compact")
     task = env.generate_task(0, seed=4, difficulty="easy", split="train")
     obs = env.reset(task)
