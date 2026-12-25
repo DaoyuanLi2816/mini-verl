@@ -6,9 +6,14 @@ current product and evidence state rather than repeating release history.
 
 Last updated: 2026-12-24.
 
-Canonical release state: releasing `v0.18.0`.
+Canonical release state: stable `v0.18.0` (`601c5e36d290fd7e4457813278077083949584c8`), development `0.18.1.dev0`.
 
 ## Release state
+
+- v0.18.0 is published on PyPI and GitHub from exact-release-SHA full RTX 4080
+  qualification `51680559120` (attempt 1), non-publishing rehearsal `51689265019`,
+  and OIDC publication `51691003719` (13 assets). No distributions were rebuilt
+  for publication.
 
 - The v0.18 release ships all six universal single-GPU RL / `verl v0.10.0` pillars while preserving profiles `v1`–`v5` and all 39 frozen historical benchmark files byte-identically:
   1. Managed localhost vLLM RL rollout (`logprob_source="hf_recompute"`, `sleep_mode`, explicit `--model` fix, `rollout_logprobs_mismatch`) and chunked `selected_token_log_probs` (`14.24x` peak log-prob VRAM reduction on L4).
@@ -104,7 +109,7 @@ Canonical release state: releasing `v0.18.0`.
 
 ## Current product boundary
 
-Release `0.18.0` has a closed typed profile compiler: it retains v1/v2/v3/v4/v5 and adds
+Development `0.18.1.dev0` has a closed typed profile compiler: it retains v1/v2/v3/v4/v5 and adds
 `verl-rl-v0.10-single-gpu-v6`, DAPO/GSPO/CISPO objectives, managed localhost vLLM RL rollout,
 `miniverl scale-out`, `miniverl export-merged`, and multi-turn `SimpleInteraction` plugins
 alongside native Hydra ingestion and deterministic sampling from verl

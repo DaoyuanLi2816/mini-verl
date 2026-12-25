@@ -17,13 +17,13 @@
 # such distinction, which is how its tag shipped a docs selector still
 # advertising "Stable 0.6.1 / Development 0.6.2.dev0".
 schema_version: 1
-phase: release
+phase: development
 
 stable:
   version: "0.18.0"
   tag: "v0.18.0"
-  release_commit: "pending"
+  release_commit: "601c5e36d290fd7e4457813278077083949584c8"
   released_at: "2026-12-24"
 
 development:
-  version: "0.18.0"
+  version: "0.18.1.dev0"

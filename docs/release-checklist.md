@@ -1,5 +1,10 @@
 # Release checklist
 
+## v0.18.1 development
+
+- [x] Advance the canonical development version to `0.18.1.dev0`, retaining
+  stable documentation and package artifacts on the immutable `v0.18.0` tag.
+
 ## v0.18.0 fast single-GPU RL, verl v0.10.0 alignment & scale-out release
 
 - [x] Preserve all 39 frozen scientific result/evidence JSON/JSONL files and immutable v1/v2/v3/v4/v5 compiler identities.
@@ -10,8 +15,21 @@
 - [x] Archive reproducible live NVIDIA L4 (22.03 GiB) evidence (`benchmarks/rlvr-v018-v1/l4-gsm8k-rlvr-vllm-v018.json`, `benchmarks/multigpu-single-gpu-v1/l4-multiarch-v018.json`) and responsive desktop/mobile SVGs passing the 60-SVG four-viewport Playwright browser gate.
 - [x] Require exact-release-SHA full WSL2 RTX 4080 candidate qualification (attempt 1), green CI, non-publishing release rehearsal, and same-byte OIDC publication before the stable tag ships.
 
-The exact publication run IDs and distribution hashes are added to the
-post-publication state record.
+Published on 2026-12-24 from `601c5e36d290fd7e4457813278077083949584c8` via
+[full qualification](https://github.com/DaoyuanLi2816/mini-verl/actions/runs/51680559120),
+[rehearsal](https://github.com/DaoyuanLi2816/mini-verl/actions/runs/51689265019), and
+[OIDC release](https://github.com/DaoyuanLi2816/mini-verl/actions/runs/51691003719).
+
+Public distribution SHA-256:
+
+```text
+3eb29c4aadfa75cdbf8d20a9189a6a35bfc884095748751629f7b3d463b069d5  miniverl-0.18.0-py3-none-any.whl
+886d5b43c0f87743ef725a6d4314ff019fe23f6c6bcde9868c2fef82da84223e  miniverl-0.18.0.tar.gz
+```
+
+[PyPI](https://pypi.org/project/miniverl/0.18.0/) and
+[GitHub Release](https://github.com/DaoyuanLi2816/mini-verl/releases/tag/v0.18.0)
+serve the same qualified distribution bytes (13 canonical release assets).
 
 ## v0.17.1 development
 
