@@ -109,9 +109,9 @@ def _build_desktop_svg(data: dict) -> str:
     lines.append(
         f'  <text x="466" y="108" font-family="{FONT}" font-size="15" font-weight="700" fill="#0f172a">Final Pass@1, 4-Num &amp; Stability</text>'
     )
-    lines.append('  <rect x="466" y="118" width="246" height="26" rx="13" fill="#ccfbf1"/>')
+    lines.append('  <rect x="466" y="116" width="300" height="30" rx="15" fill="#ccfbf1"/>')
     lines.append(
-        f'  <text x="589" y="136" text-anchor="middle" font-family="{FONT}" font-size="14" font-weight="700" fill="#0f766e">DAPO+GSPO: +23.5 pp · 43.7m</text>'
+        f'  <text x="616" y="136" text-anchor="middle" font-family="{FONT}" font-size="14" font-weight="700" fill="#0f766e">DAPO+GSPO: +23.5 pp · 43.7m</text>'
     )
 
     rows = [
@@ -145,7 +145,7 @@ def _build_desktop_svg(data: dict) -> str:
         ),
     ]
     bar_x0 = 466.0
-    max_bar_w = 186.0
+    max_bar_w = 164.0
     for idx, (title, em, color, val_txt, meta_txt) in enumerate(rows):
         y = 168 + idx * 66
         bw = (em / 45.0) * max_bar_w
@@ -255,7 +255,7 @@ def _build_mobile_svg(data: dict) -> str:
         ("DAPO+GSPO (best)", 38.5, "#0f766e", "38.5% (4-num 24%)", "fmt 75.0% · 237 tok · 43.7m"),
     ]
     bar_x0 = 26.0
-    max_bar_w = 152.0
+    max_bar_w = 132.0
     for idx, (title, em, color, val_txt, meta_txt) in enumerate(rows):
         y = 408 + idx * 62
         bw = (em / 45.0) * max_bar_w

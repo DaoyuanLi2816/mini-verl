@@ -8,8 +8,8 @@
   <!-- Left card: RL Rollout Throughput -->
   <rect x="28" y="84" width="440" height="244" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
   <text x="48" y="114" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="15" font-weight="700" fill="#0f172a">RL Rollout Speed (tok/s, higher is better)</text>
-  <rect x="48" y="124" width="142" height="26" rx="13" fill="#ccfbf1"/>
-  <text x="119" y="142" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="15" font-weight="700" fill="#0f766e">2.52x faster RL</text>
+  <rect x="48" y="122" width="176" height="30" rx="15" fill="#ccfbf1"/>
+  <text x="136" y="142" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="15" font-weight="700" fill="#0f766e">2.52x faster RL</text>
 
   <text x="48" y="182" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="15" font-weight="600" fill="#334155">hf_cached (eager KV cache)</text>
   <rect x="48" y="192" width="93.8" height="28" rx="6" fill="#94a3b8"/>
@@ -24,8 +24,8 @@
   <!-- Right card: Chunked Log-Prob Delta VRAM -->
   <rect x="492" y="84" width="440" height="244" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
   <text x="512" y="114" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="15" font-weight="700" fill="#0f172a">1024-Tok Log-Prob VRAM (MiB, lower is better)</text>
-  <rect x="512" y="124" width="166" height="26" rx="13" fill="#dbeafe"/>
-  <text x="595" y="142" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="15" font-weight="700" fill="#1d4ed8">14.24x less VRAM</text>
+  <rect x="512" y="122" width="204" height="30" rx="15" fill="#dbeafe"/>
+  <text x="614" y="142" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="15" font-weight="700" fill="#1d4ed8">14.24x less VRAM</text>
 
   <text x="512" y="182" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="15" font-weight="600" fill="#334155">Unchunked [T, V] fp32 logits</text>
   <rect x="512" y="192" width="234.5" height="28" rx="6" fill="#f59e0b"/>

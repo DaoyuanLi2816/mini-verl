@@ -56,22 +56,22 @@
   <text x="247.0" y="420" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" font-weight="600" fill="#334155">RL Optimizer Steps (64 rollouts / step)</text>
   <rect x="448" y="80" width="408" height="360" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
   <text x="466" y="108" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="15" font-weight="700" fill="#0f172a">Final Pass@1, 4-Num &amp; Stability</text>
-  <rect x="466" y="118" width="246" height="26" rx="13" fill="#ccfbf1"/>
-  <text x="589" y="136" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" font-weight="700" fill="#0f766e">DAPO+GSPO: +23.5 pp · 43.7m</text>
+  <rect x="466" y="116" width="300" height="30" rx="15" fill="#ccfbf1"/>
+  <text x="616" y="136" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" font-weight="700" fill="#0f766e">DAPO+GSPO: +23.5 pp · 43.7m</text>
   <text x="466" y="168" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" font-weight="700" fill="#1e293b">Baseline (Step 0)</text>
-  <rect x="466.0" y="176" width="62.0" height="20" rx="5" fill="#94a3b8"/>
-  <text x="536.0" y="191" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" font-weight="700" fill="#475569">15.0% · 4-num 2%</text>
+  <rect x="466.0" y="176" width="54.7" height="20" rx="5" fill="#94a3b8"/>
+  <text x="528.7" y="191" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" font-weight="700" fill="#475569">15.0% · 4-num 2%</text>
   <text x="466" y="213" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" fill="#64748b">fmt 43.5% · 396 tok</text>
   <text x="466" y="234" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" font-weight="700" fill="#1e293b">GRPO (vanilla, clip 0.2)</text>
-  <rect x="466.0" y="242" width="138.5" height="20" rx="5" fill="#2563eb"/>
-  <text x="612.5" y="257" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" font-weight="700" fill="#2563eb">33.5% · 4-num 23%</text>
+  <rect x="466.0" y="242" width="122.1" height="20" rx="5" fill="#2563eb"/>
+  <text x="596.1" y="257" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" font-weight="700" fill="#2563eb">33.5% · 4-num 23%</text>
   <text x="466" y="279" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" fill="#64748b">fmt 39.5% · 345 tok · 51.7m</text>
   <text x="466" y="300" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" font-weight="700" fill="#1e293b">Dr.GRPO (no std norm)</text>
-  <rect x="466.0" y="308" width="142.6" height="20" rx="5" fill="#d97706"/>
-  <text x="616.6" y="323" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" font-weight="700" fill="#d97706">34.5% · 4-num 20%</text>
+  <rect x="466.0" y="308" width="125.7" height="20" rx="5" fill="#d97706"/>
+  <text x="599.7" y="323" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" font-weight="700" fill="#d97706">34.5% · 4-num 20%</text>
   <text x="466" y="345" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" fill="#64748b">fmt 87.5% · 202 tok · 59.3m</text>
   <text x="466" y="366" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" font-weight="700" fill="#1e293b">DAPO+GSPO (0.28 + overlong)</text>
-  <rect x="466.0" y="374" width="159.1" height="20" rx="5" fill="#0f766e"/>
-  <text x="633.1" y="389" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" font-weight="700" fill="#0f766e">38.5% · 4-num 24%</text>
+  <rect x="466.0" y="374" width="140.3" height="20" rx="5" fill="#0f766e"/>
+  <text x="614.3" y="389" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" font-weight="700" fill="#0f766e">38.5% · 4-num 24%</text>
   <text x="466" y="411" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" fill="#64748b">fmt 75.0% · 237 tok · 43.7m</text>
 </svg>
