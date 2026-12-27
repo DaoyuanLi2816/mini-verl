@@ -50,6 +50,8 @@ PAGES = (
     "/consumer-runtime/",
     "/recoverybench/recoverybench-v1/",
     "/verl-bridge/",
+    "/rlvr-benchmark/",
+    "/rlvr-scaling-study/",
 )
 
 #: Minimum rendered font size for visible chart text, in real CSS pixels.

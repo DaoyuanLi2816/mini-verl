@@ -266,3 +266,106 @@ def test_trainer_scores_complete_reward_group_and_persists_provenance(tmp_path: 
     advantages = read_jsonl(tmp_path / "advantages.jsonl")
     assert [row["task_advantage"] for row in advantages] == [0.5, -0.5]
     assert all(row["implementation_version"] == ADVANTAGE_COMPOSER_VERSION for row in advantages)
+
+
+def test_trainer_forwards_non_empty_extra_info_without_raw_prompt(tmp_path: Path) -> None:
+    """Non-empty extra_info must reach reward providers even when raw_prompt is absent."""
+    from miniverl.config import RunConfig
+    from miniverl.rewards import RewardProviderIdentity, RewardResult, RewardStatus
+    from miniverl.rewards.rlvr import countdown_compute_score
+    from miniverl.schemas.trajectory import (
+        TRAJECTORY_SCHEMA_VERSION,
+        Span,
+        SpanType,
+        TerminationReason,
+        Trajectory,
+        derive_grouped_trajectory_id,
+    )
+    from miniverl.training.trainer import OPDTrainer
+    from miniverl.utils.runs import JsonlWriter
+
+    seen_extra: list[dict | None] = []  # type: ignore[type-arg]
+
+    class _CaptureProvider:
+        identity = RewardProviderIdentity(
+            name="capture", version="v1", config_digest="0" * 64, deterministic=True
+        )
+
+        def score(self, request):  # type: ignore[no-untyped-def]
+            seen_extra.append(request.extra_info)
+            score = countdown_compute_score(
+                request.data_source,
+                request.response_text,
+                request.ground_truth,
+                request.extra_info,
+            )
+            return RewardResult(
+                trajectory_id=request.trajectory_id,
+                prompt_group_id=request.prompt_group_id,
+                sample_index=request.sample_index,
+                samples_per_prompt=request.samples_per_prompt,
+                provider=self.identity,
+                input_digest=request.input_digest,
+                raw_reward=score,
+                status=RewardStatus.OK,
+                duration_ms=0.0,
+                deterministic=True,
+            )
+
+    config = RunConfig.model_validate(_config())
+    trainer = object.__new__(OPDTrainer)
+    trainer.config = config
+    trainer.reward_provider = _CaptureProvider()  # type: ignore[assignment]
+    trainer.reward_log = JsonlWriter(tmp_path / "rewards.jsonl")
+    trainer.advantage_log = JsonlWriter(tmp_path / "advantages.jsonl")
+    trajectories = []
+    for sample_index in range(2):
+        tid = derive_grouped_trajectory_id(
+            prompt_group_id="g1",
+            sample_index=sample_index,
+            rollout_policy_identity_digest="a" * 64,
+            generation_seed=20 + sample_index,
+        )
+        trajectories.append(
+            Trajectory(
+                schema_version=TRAJECTORY_SCHEMA_VERSION,
+                trajectory_id=tid,
+                task_id="c" * 64,
+                environment="verl_parquet",
+                token_ids=[1],
+                attention_mask=[1],
+                model_generated_mask=[True],
+                critical_mask=[False],
+                spans=[
+                    Span(
+                        span_type=SpanType.ASSISTANT_TEXT,
+                        start=0,
+                        end=1,
+                        turn_id=0,
+                        text="<answer>3 + 7</answer>",
+                    )
+                ],
+                tokenizer_fingerprint="fp",
+                model_id="student",
+                prompt_group_id="g1",
+                prompt_digest="b" * 64,
+                sample_index=sample_index,
+                samples_per_prompt=2,
+                generation_seed=20 + sample_index,
+                rollout_backend="hf_cached",
+                rollout_policy_identity_digest="a" * 64,
+                termination_reason=TerminationReason.EOS_WITHOUT_FINAL,
+                generated_token_count=1,
+                metadata={
+                    "row_digest": "c" * 64,
+                    "data_source": "countdown",
+                    "reward_model": {"style": "rule", "ground_truth": "10"},
+                    "extra_info": {"numbers": [3, 7], "target": 10},
+                },
+            )
+        )
+
+    trainer._score_task_rewards(trajectories)
+
+    assert seen_extra == [{"numbers": [3, 7], "target": 10}, {"numbers": [3, 7], "target": 10}]
+    assert [item.verification.reward for item in trajectories if item.verification] == [1.0, 1.0]

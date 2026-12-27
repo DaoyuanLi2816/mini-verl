@@ -93,6 +93,8 @@ Native recipes also offer SFT, DPO and offline KD.
 
 ## Explore the results
 
+- [Countdown RLVR 3-arm scaling study](rlvr-scaling-study.md): 120-update `Qwen2.5-3B-Instruct` GRPO vs Dr.GRPO vs DAPO+GSPO learning curves (`15.0% -> 38.5%` held-out Pass@1 in `11.2 GiB` VRAM).
+- [L4 RLVR & multi-arch benchmarks](rlvr-benchmark.md): vLLM RL speedup (`2.52x`), chunked log-probs (`14.24x` less VRAM), and 6-architecture L4 smoke.
 - [Multi-GPU single-GPU coverage](hardware-planning.md#multi-gpu-single-gpu-measurements): Tesla T4 (`fp16`), RTX 4080, NVIDIA L4 and A100-80GB systems measurements up to 7B PPO/GRPO.
 - [OPD on an RTX 4080](verl-opd-reference-workload.md): update timing, memory and exact recovery.
 - [Rollout Runtime v2](benchmarks/rollout-runtime-v2.md): 24 measurements across rollout settings.

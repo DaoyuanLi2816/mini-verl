@@ -107,7 +107,7 @@ LM-head 维度防护拦截）。
   <img src="docs/multigpu-single-gpu-v1.svg" alt="在 Tesla T4、RTX 4080、NVIDIA L4 与 A100-80GB 四款单卡上从 0.6B 到 7B 的 PPO、GRPO、OPD 峰值显存实测与逐字节续训覆盖图。">
 </picture>
 
-在 **NVIDIA L4（22.03 GiB）** 的最新实测（`0.17.1.dev0` / 面向 v0.18）中，托管本地
+在 **NVIDIA L4（22.03 GiB）** 的实测（`v0.18.0`）中，托管本地
 **vLLM RL rollout**（`sleep_mode=true` + HF actor 精确重算 + `verl v0.10.0`
 `rollout_logprobs_mismatch` 诊断）将 `Qwen2.5-1.5B-Instruct` 的 GSM8K RL 稳态吞吐从
 **97.5 tok/s**（`hf_cached`）提升至 **246.1 tok/s**（**2.52x 加速**，实时记录
@@ -125,6 +125,22 @@ L4 实测覆盖 **Qwen2**、**Qwen3**、**Llama**、**Mistral** 与 **6.79B OLMo
 <picture>
   <source media="(max-width: 760px)" srcset="docs/rlvr-v018-speed-memory-mobile.svg">
   <img src="docs/rlvr-v018-speed-memory.svg" alt="NVIDIA L4 实测：vLLM sleep_mode 实现 2.52x RL rollout 加速，分块 selected_token_log_probs 削减 14.24x 峰值显存。">
+</picture>
+
+在 120 步单卡 **Countdown RLVR 三臂规模化实验**（`0.18.1.dev0`，`Qwen2.5-3B-Instruct`
+BF16 LoRA `r=32`，三臂共 23,040 条 rollout，`n=200` 未见测试集 greedy Pass@1，峰值
+reserved 显存仅 **10.7–11.2 GiB**）中，向量化 GPU 采样将 `hf_cached` 64 轨迹 RL
+rollout 提速约 **4.95x**（`274.5 -> 1,359 tok/s`），测试集 Pass@1 从基线 **15.0%**
+（4 数难题仅 **2.0%**）分别跃升至：**DAPO+GSPO** **38.5%**（**+23.5 pp**，4 数达
+**24.0%**，耗时最短仅 **43.7 分钟**）、**Dr.GRPO** **34.5%**（+19.5 pp，格式合规率
+**87.5%**，平均长度压至 **202 token**）、**GRPO** **33.5%**（+18.5 pp，第 60 步峰值
+**42.5%**），且最优臂实机通过 `export-merged`（`top1_agreement=1.000`，
+`fp32_diff=4.48e-5`）与 8 卡 `verl v0.10.0` `scale-out`。
+[Countdown RLVR 三臂实测报告](docs/rlvr-scaling-study.md)。
+
+<picture>
+  <source media="(max-width: 760px)" srcset="docs/rlvr-scaling-curves-mobile.svg">
+  <img src="docs/rlvr-scaling-curves.svg" alt="单卡 Qwen2.5-3B-Instruct Countdown RLVR 三臂学习曲线：DAPO+GSPO 从 15.0% 提升至 38.5%（+23.5 pp），Dr.GRPO 34.5%，GRPO 33.5%，峰值显存 10.7–11.2 GiB。">
 </picture>
 
 任务效果见[计算器实验](docs/benchmarking.md)、

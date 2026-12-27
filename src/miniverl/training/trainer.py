@@ -2146,7 +2146,7 @@ class OPDTrainer:
                 ground_truth=ground_truth,
                 data_source=data_source,
                 raw_prompt=metadata.get("raw_prompt"),
-                extra_info=extra if metadata.get("raw_prompt") is not None else None,
+                extra_info=extra if isinstance(extra, dict) and extra else None,
             )
             if metadata.get("raw_prompt") is not None:
                 from miniverl.rewards.trajectory import trajectory_reward_request

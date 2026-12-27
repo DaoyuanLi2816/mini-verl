@@ -113,7 +113,7 @@ Ampere `sm_80` NF4 OPD replay and Qwen2.5-3B/7B LM-head dimension guarding).
   <img src="https://raw.githubusercontent.com/DaoyuanLi2816/mini-verl/main/docs/multigpu-single-gpu-v1.svg" alt="Peak reserved VRAM measured across Tesla T4 (fp16), RTX 4080 (bf16), NVIDIA L4 (bf16), and A100-80GB (bf16) from 0.6B to 7B PPO, GRPO, and OPD workloads with byte-exact checkpoint resume.">
 </picture>
 
-On **NVIDIA L4 (22.03 GiB)** (`0.17.1.dev0` / upcoming v0.18), managed localhost
+On **NVIDIA L4 (22.03 GiB)** (`v0.18.0`), managed localhost
 **vLLM RL rollout** (`sleep_mode=true` + exact HF actor recompute + `verl v0.10.0`
 `rollout_logprobs_mismatch` diagnostics) accelerated `Qwen2.5-1.5B-Instruct`
 GSM8K RL from **97.5 tok/s** (`hf_cached`) to **246.1 tok/s** (**2.52x speedup**,
@@ -133,6 +133,23 @@ BF16 KL guard diagnostics on **Gemma 3**.
 <picture>
   <source media="(max-width: 760px)" srcset="https://raw.githubusercontent.com/DaoyuanLi2816/mini-verl/main/docs/rlvr-v018-speed-memory-mobile.svg">
   <img src="https://raw.githubusercontent.com/DaoyuanLi2816/mini-verl/main/docs/rlvr-v018-speed-memory.svg" alt="NVIDIA L4 measurements showing 2.52x RL rollout speedup with vLLM sleep mode and 14.24x peak VRAM reduction for chunked selected-token log-probs.">
+</picture>
+
+In a 120-update single-GPU **Countdown RLVR scaling study** (`0.18.1.dev0`,
+`Qwen2.5-3B-Instruct` BF16 LoRA `r=32`, 23,040 rollouts across 3 arms, `n=200`
+held-out greedy Pass@1, **10.7–11.2 GiB** peak reserved VRAM), vectorized GPU
+sampling accelerated `hf_cached` 64-trajectory rollouts by **~4.95x**
+(`274.5 -> 1,359 tok/s`), and held-out accuracy climbed from **15.0%** baseline
+(4-number: **2.0%**) to **38.5%** with **DAPO+GSPO** (`+23.5 pp`, 4-number
+**24.0%**, fastest at **43.7 min**), **34.5%** with **Dr.GRPO** (`+19.5 pp`,
+**87.5%** format valid, **202** avg tokens), and **33.5%** with **GRPO**
+(`+18.5 pp`, **42.5%** peak at step 60), followed by verified `export-merged`
+(`top1_agreement=1.000`, `fp32_diff=4.48e-5`) and 8-GPU `verl v0.10.0` `scale-out`.
+[Countdown RLVR 3-arm scaling study](https://github.com/DaoyuanLi2816/mini-verl/blob/main/docs/rlvr-scaling-study.md).
+
+<picture>
+  <source media="(max-width: 760px)" srcset="https://raw.githubusercontent.com/DaoyuanLi2816/mini-verl/main/docs/rlvr-scaling-curves-mobile.svg">
+  <img src="https://raw.githubusercontent.com/DaoyuanLi2816/mini-verl/main/docs/rlvr-scaling-curves.svg" alt="Single-GPU Countdown RLVR scaling on Qwen2.5-3B-Instruct: held-out greedy Pass@1 rises from 15.0% baseline to 38.5% with DAPO+GSPO (+23.5 pp), 34.5% with Dr.GRPO (+19.5 pp), and 33.5% with GRPO (+18.5 pp) in 10.7 to 11.2 GiB VRAM.">
 </picture>
 
 For task outcomes, read the [calculator study](https://github.com/DaoyuanLi2816/mini-verl/blob/main/docs/benchmarking.md),

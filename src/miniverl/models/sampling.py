@@ -26,6 +26,74 @@ __all__ = [
 StepFn = Callable[[list[int], Any], "tuple[torch.Tensor, Any]"]
 
 
+def _sample_batch_from_logits(
+    logits: torch.Tensor,
+    *,
+    temperature: float = 1.0,
+    top_p: float = 1.0,
+    top_k: int = 0,
+    generators: Sequence[torch.Generator | None],
+    active: Sequence[bool] | None = None,
+    record_logprobs: bool = False,
+) -> tuple[torch.Tensor, torch.Tensor | None]:
+    """Batched deterministic sampling over ``[B, V]`` logits on the logits device.
+
+    Uses one uniform scalar draw per active row from that row's CPU generator
+    and performs filtering, CDF construction, and inverse-CDF selection in
+    vectorized tensor ops on the logits device.  This avoids per-row GPU->CPU
+    vocab copies and keeps sampling identical between batch=1 and batch=B as
+    well as across CPU and GPU devices.
+    """
+    logits_f32 = logits.detach().to(torch.float32)
+    batch_size, vocab_size = logits_f32.shape
+    if temperature <= 0.0:
+        tokens = torch.argmax(logits_f32, dim=-1)
+        selected_lp: torch.Tensor | None = None
+        if record_logprobs:
+            log_probs = torch.log_softmax(logits_f32, dim=-1)
+            selected_lp = log_probs.gather(1, tokens.unsqueeze(1)).squeeze(1)
+        return tokens, selected_lp
+
+    scaled = logits_f32 / temperature
+    behavior_log_probs = torch.log_softmax(scaled, dim=-1) if record_logprobs else None
+
+    work = scaled
+    idx_map: torch.Tensor | None = None
+    if top_k and 0 < top_k < vocab_size:
+        work, idx_map = torch.topk(work, top_k, dim=-1, sorted=True)
+    if 0.0 < top_p < 1.0:
+        if idx_map is None:
+            sorted_logits, idx_map = torch.sort(work, dim=-1, descending=True, stable=True)
+        else:
+            sorted_logits = work
+        probs = torch.softmax(sorted_logits, dim=-1)
+        cumulative = torch.cumsum(probs, dim=-1)
+        keep = (cumulative - probs) < top_p
+        keep[:, 0] = True
+        probs = torch.where(keep, probs, torch.zeros_like(probs))
+    else:
+        probs = torch.softmax(work, dim=-1)
+
+    cdf = torch.cumsum(probs, dim=-1)
+    total = cdf[:, -1:]
+    active_mask = active if active is not None else (True,) * batch_size
+    u_vals = [
+        float(torch.rand((), dtype=torch.float32, generator=gen).item()) if is_act else 0.0
+        for gen, is_act in zip(generators, active_mask, strict=True)
+    ]
+    u_raw = torch.tensor(u_vals, dtype=torch.float32, device=logits_f32.device).unsqueeze(1)
+    upper = torch.nextafter(total, torch.zeros_like(total))
+    u = torch.minimum(u_raw * total, upper)
+    picked = torch.searchsorted(cdf, u, right=True).clamp(max=cdf.shape[-1] - 1)
+    tokens = idx_map.gather(1, picked).squeeze(1) if idx_map is not None else picked.squeeze(1)
+    selected_lp = (
+        behavior_log_probs.gather(1, tokens.unsqueeze(1)).squeeze(1)
+        if behavior_log_probs is not None
+        else None
+    )
+    return tokens, selected_lp
+
+
 def sample_from_logits(
     logits: torch.Tensor,
     *,
@@ -38,32 +106,17 @@ def sample_from_logits(
 
     ``temperature == 0`` is exact greedy decoding (argmax), which is what the
     evaluator uses so that a run is reproducible token for token.
-
-    Filtering happens on whatever device the logits live on, but the final
-    ``multinomial`` draw is always taken on the CPU with a CPU generator.  That
-    costs one small device-to-host copy per token and buys two things: a CUDA
-    tensor cannot be drawn with a CPU generator at all, and a given seed now
-    produces the *same* token sequence on CPU and on GPU.
     """
-    logits = logits.detach().to(torch.float32).flatten()
-    if temperature <= 0.0:
-        return int(torch.argmax(logits).item())
-
-    scaled = logits / temperature
-    if top_k and 0 < top_k < scaled.numel():
-        threshold = torch.topk(scaled, top_k).values[-1]
-        scaled = torch.where(scaled < threshold, torch.full_like(scaled, float("-inf")), scaled)
-    if 0.0 < top_p < 1.0:
-        sorted_logits, sorted_idx = torch.sort(scaled, descending=True)
-        probs = torch.softmax(sorted_logits, dim=-1)
-        cumulative = torch.cumsum(probs, dim=-1)
-        keep = cumulative - probs < top_p
-        keep[0] = True
-        filtered = torch.full_like(scaled, float("-inf"))
-        filtered[sorted_idx[keep]] = scaled[sorted_idx[keep]]
-        scaled = filtered
-    probs = torch.softmax(scaled, dim=-1).to("cpu")
-    return int(torch.multinomial(probs, num_samples=1, generator=generator).item())
+    flat = logits.detach().to(torch.float32).flatten().unsqueeze(0)
+    tokens, _ = _sample_batch_from_logits(
+        flat,
+        temperature=temperature,
+        top_p=top_p,
+        top_k=top_k,
+        generators=(generator,),
+        record_logprobs=False,
+    )
+    return int(tokens[0].item())
 
 
 def run_generation(
@@ -248,59 +301,46 @@ def run_cached_padded_generation(
     matched: list[str | None] = [None] * len(rows)
     active = [True] * len(rows)
 
+    has_stop_sequences = any(bool(s) for s in stop_sequences)
     for step_index in range(max_new_tokens):
-        chosen = [0] * len(rows)
-        device_tokens: torch.Tensor | None = None
-        greedy_tokens: list[int] | None = None
-        greedy_logprobs: list[float] | None = None
-        if temperature <= 0.0:
-            device_tokens = torch.argmax(logits.detach(), dim=-1)
-            greedy_tokens = [int(value) for value in device_tokens.cpu().tolist()]
-            if record_logprobs:
-                row_log_probs = torch.log_softmax(logits.detach().to(torch.float32), dim=-1)
-                selected = row_log_probs.gather(1, device_tokens.unsqueeze(1)).squeeze(1)
-                greedy_logprobs = [float(value) for value in selected.cpu().tolist()]
+        device_tokens, device_logprobs = _sample_batch_from_logits(
+            logits,
+            temperature=temperature,
+            top_p=top_p,
+            top_k=top_k,
+            generators=row_generators,
+            active=active,
+            record_logprobs=record_logprobs,
+        )
+        step_tokens = [int(value) for value in device_tokens.cpu().tolist()]
+        step_logprobs = (
+            [float(value) for value in device_logprobs.cpu().tolist()]
+            if device_logprobs is not None
+            else None
+        )
         for index, is_active in enumerate(active):
             if not is_active:
                 continue
-            row_logits = logits[index]
-            token = (
-                greedy_tokens[index]
-                if greedy_tokens is not None
-                else sample_from_logits(
-                    row_logits,
-                    temperature=temperature,
-                    top_p=top_p,
-                    top_k=top_k,
-                    generator=row_generators[index],
-                )
-            )
-            chosen[index] = token
-            if record_logprobs:
-                if greedy_logprobs is not None:
-                    logprobs[index].append(greedy_logprobs[index])
-                else:
-                    behavior_logits = row_logits.detach().to(torch.float32).flatten()
-                    if temperature > 0.0:
-                        behavior_logits = behavior_logits / temperature
-                    row_log_probs = torch.log_softmax(behavior_logits, dim=-1)
-                    logprobs[index].append(float(row_log_probs[token].item()))
+            token = step_tokens[index]
+            if step_logprobs is not None:
+                logprobs[index].append(step_logprobs[index])
             generated[index].append(token)
             if token == eos_token_id:
                 reasons[index] = "eos"
                 active[index] = False
                 continue
-            text = decode(generated[index])
-            hit = next((value for value in stop_sequences if value and value in text), None)
-            if hit is not None:
-                reasons[index] = "stop_sequence"
-                matched[index] = hit
-                active[index] = False
+            if has_stop_sequences:
+                text = decode(generated[index])
+                hit = next((value for value in stop_sequences if value and value in text), None)
+                if hit is not None:
+                    reasons[index] = "stop_sequence"
+                    matched[index] = hit
+                    active[index] = False
 
         if not any(active) or step_index + 1 == max_new_tokens:
             break
         logits, state = decode_step(
-            device_tokens if device_tokens is not None else chosen,
+            device_tokens,
             active,
             state,
         )

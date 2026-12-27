@@ -4,9 +4,14 @@ Current maintainer handoff for **miniVERL** (`mini-verl` package, `miniverl`
 CLI). `release-state.yaml` is the canonical version source; this page indexes
 current product and evidence state rather than repeating release history.
 
-Last updated: 2026-12-24.
+Last updated: 2026-12-26.
 
 Canonical release state: stable `v0.18.0` (`601c5e36d290fd7e4457813278077083949584c8`), development `0.18.1.dev0`.
+
+## Current development (`0.18.1.dev0`)
+
+- **Vectorized `hf_cached` GPU batched sampling (`~4.95x` RL rollout speedup)** and `trainer.py` non-empty `extra_info` reward forwarding fix (plus JSON string `ground_truth` support in `countdown_compute_score`).
+- **120-update single-GPU Countdown RLVR 3-arm scaling study** archived in `benchmarks/rlvr-scaling-v1/blackwell-countdown-rlvr-v1.json` with responsive desktop/mobile charts (`docs/rlvr-scaling-curves*.svg`) and `docs/rlvr-scaling-study.md`: on `Qwen2.5-3B-Instruct` (BF16 LoRA `r=32`, 23,040 total rollouts, `n=200` held-out greedy Pass@1, **10.72–11.20 GiB** peak reserved VRAM), baseline `15.0%` (4-num `2.0%`) rose to **38.5%** with **DAPO+GSPO** (`+23.5 pp`, 4-num `24.0%`, `43.7 min`), **34.5%** with **Dr.GRPO** (`+19.5 pp`, `87.5%` format, `202` tok), and **33.5%** with **GRPO** (`+18.5 pp`, `42.5%` peak @60), followed by verified `export-merged` (`top1_agreement=1.000`, `fp32_diff=4.48e-5`) and 8-GPU `verl v0.10.0` `scale-out`. All 39 frozen historical benchmark files remain untouched.
 
 ## Release state
 

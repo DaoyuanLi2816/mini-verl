@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 464" width="880" height="464" role="img" aria-label="Single-GPU Countdown RLVR scaling on Qwen2.5-3B-Instruct: held-out greedy Pass@1 rises from 15.0% baseline to 38.5% with DAPO+GSPO (+23.5 pp), 34.5% with Dr.GRPO (+19.5 pp), and 33.5% with GRPO (+18.5 pp, 42.5% peak at step 60) in 10.7 to 11.2 GiB peak VRAM.">
+  <rect width="880" height="464" rx="14" fill="#f8fafc"/>
+  <rect x="1" y="1" width="878" height="462" rx="13" fill="none" stroke="#cbd5e1" stroke-width="1.5"/>
+  <text x="24" y="38" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="19" font-weight="700" fill="#0f172a">Single-GPU Countdown RLVR Scaling (Qwen2.5-3B-Instruct, 120 Steps)</text>
+  <text x="24" y="62" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" fill="#475569">Blackwell 96 GB · 23,040 rollouts (3 arms × 7,680) · 200 held-out Pass@1 · 10.7–11.2 GiB VRAM</text>
+  <rect x="24" y="80" width="408" height="360" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="40" y="108" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="15" font-weight="700" fill="#0f172a">Held-Out Pass@1 Curves (n=200)</text>
+  <g data-role="legend">
+    <rect x="40" y="122" width="14" height="5" rx="2.5" fill="#0f766e"/>
+    <text x="60" y="130" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" font-weight="600" fill="#334155">DAPO+GSPO</text>
+    <rect x="174" y="122" width="14" height="5" rx="2.5" fill="#d97706"/>
+    <text x="194" y="130" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" font-weight="600" fill="#334155">Dr.GRPO</text>
+    <rect x="286" y="122" width="14" height="5" rx="2.5" fill="#2563eb"/>
+    <text x="306" y="130" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" font-weight="600" fill="#334155">GRPO</text>
+  </g>
+  <g data-role="plot-region">
+    <line x1="86.0" y1="366.0" x2="408.0" y2="366.0" stroke-width="1" stroke="#e2e8f0"/>
+    <line x1="86.0" y1="296.7" x2="408.0" y2="296.7" stroke-width="1" stroke-dasharray="5 4" stroke="#94a3b8"/>
+    <line x1="86.0" y1="227.3" x2="408.0" y2="227.3" stroke-width="1" stroke="#e2e8f0"/>
+    <line x1="86.0" y1="158.0" x2="408.0" y2="158.0" stroke-width="1" stroke="#e2e8f0"/>
+    <line x1="86.0" y1="158.0" x2="86.0" y2="366.0" stroke="#f1f5f9" stroke-width="1"/>
+    <line x1="166.5" y1="158.0" x2="166.5" y2="366.0" stroke="#f1f5f9" stroke-width="1"/>
+    <line x1="247.0" y1="158.0" x2="247.0" y2="366.0" stroke="#f1f5f9" stroke-width="1"/>
+    <line x1="327.5" y1="158.0" x2="327.5" y2="366.0" stroke="#f1f5f9" stroke-width="1"/>
+    <line x1="408.0" y1="158.0" x2="408.0" y2="366.0" stroke="#f1f5f9" stroke-width="1"/>
+    <line x1="86.0" y1="366.0" x2="408.0" y2="366.0" stroke="#64748b" stroke-width="1.5"/>
+    <line x1="86.0" y1="366.0" x2="86.0" y2="158.0" stroke="#64748b" stroke-width="1.5"/>
+    <polyline fill="none" stroke="#0f766e" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round" points="86.0,296.7 166.5,268.9 247.0,178.8 327.5,190.4 408.0,188.0"/>
+    <circle cx="86.0" cy="296.7" r="4.5" fill="#0f766e" stroke="#ffffff" stroke-width="1.5"/>
+    <circle cx="166.5" cy="268.9" r="4.5" fill="#0f766e" stroke="#ffffff" stroke-width="1.5"/>
+    <circle cx="247.0" cy="178.8" r="4.5" fill="#0f766e" stroke="#ffffff" stroke-width="1.5"/>
+    <circle cx="327.5" cy="190.4" r="4.5" fill="#0f766e" stroke="#ffffff" stroke-width="1.5"/>
+    <circle cx="408.0" cy="188.0" r="4.5" fill="#0f766e" stroke="#ffffff" stroke-width="1.5"/>
+    <polyline fill="none" stroke="#d97706" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" points="86.0,296.7 166.5,206.5 247.0,225.0 327.5,208.8 408.0,206.5"/>
+    <circle cx="86.0" cy="296.7" r="4.5" fill="#d97706" stroke="#ffffff" stroke-width="1.5"/>
+    <circle cx="166.5" cy="206.5" r="4.5" fill="#d97706" stroke="#ffffff" stroke-width="1.5"/>
+    <circle cx="247.0" cy="225.0" r="4.5" fill="#d97706" stroke="#ffffff" stroke-width="1.5"/>
+    <circle cx="327.5" cy="208.8" r="4.5" fill="#d97706" stroke="#ffffff" stroke-width="1.5"/>
+    <circle cx="408.0" cy="206.5" r="4.5" fill="#d97706" stroke="#ffffff" stroke-width="1.5"/>
+    <polyline fill="none" stroke="#2563eb" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" points="86.0,296.7 166.5,241.2 247.0,169.6 327.5,211.2 408.0,211.2"/>
+    <circle cx="86.0" cy="296.7" r="4.5" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"/>
+    <circle cx="166.5" cy="241.2" r="4.5" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"/>
+    <circle cx="247.0" cy="169.6" r="4.5" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"/>
+    <circle cx="327.5" cy="211.2" r="4.5" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"/>
+    <circle cx="408.0" cy="211.2" r="4.5" fill="#2563eb" stroke="#ffffff" stroke-width="1.5"/>
+  </g>
+  <text x="76" y="371.0" text-anchor="end" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" fill="#475569">0%</text>
+  <text x="76" y="301.7" text-anchor="end" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" fill="#475569">15%</text>
+  <text x="76" y="232.3" text-anchor="end" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" fill="#475569">30%</text>
+  <text x="76" y="163.0" text-anchor="end" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" fill="#475569">45%</text>
+  <text x="86.0" y="388.0" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" fill="#475569">0</text>
+  <text x="166.5" y="388.0" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" fill="#475569">30</text>
+  <text x="247.0" y="388.0" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" fill="#475569">60</text>
+  <text x="327.5" y="388.0" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" fill="#475569">90</text>
+  <text x="408.0" y="388.0" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" fill="#475569">120</text>
+  <text x="247.0" y="420" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" font-weight="600" fill="#334155">RL Optimizer Steps (64 rollouts / step)</text>
+  <rect x="448" y="80" width="408" height="360" rx="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="466" y="108" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="15" font-weight="700" fill="#0f172a">Final Pass@1, 4-Num &amp; Stability</text>
+  <rect x="466" y="118" width="246" height="26" rx="13" fill="#ccfbf1"/>
+  <text x="589" y="136" text-anchor="middle" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" font-weight="700" fill="#0f766e">DAPO+GSPO: +23.5 pp · 43.7m</text>
+  <text x="466" y="168" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" font-weight="700" fill="#1e293b">Baseline (Step 0)</text>
+  <rect x="466.0" y="176" width="62.0" height="20" rx="5" fill="#94a3b8"/>
+  <text x="536.0" y="191" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" font-weight="700" fill="#475569">15.0% · 4-num 2%</text>
+  <text x="466" y="213" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" fill="#64748b">fmt 43.5% · 396 tok</text>
+  <text x="466" y="234" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" font-weight="700" fill="#1e293b">GRPO (vanilla, clip 0.2)</text>
+  <rect x="466.0" y="242" width="138.5" height="20" rx="5" fill="#2563eb"/>
+  <text x="612.5" y="257" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" font-weight="700" fill="#2563eb">33.5% · 4-num 23%</text>
+  <text x="466" y="279" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" fill="#64748b">fmt 39.5% · 345 tok · 51.7m</text>
+  <text x="466" y="300" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" font-weight="700" fill="#1e293b">Dr.GRPO (no std norm)</text>
+  <rect x="466.0" y="308" width="142.6" height="20" rx="5" fill="#d97706"/>
+  <text x="616.6" y="323" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" font-weight="700" fill="#d97706">34.5% · 4-num 20%</text>
+  <text x="466" y="345" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" fill="#64748b">fmt 87.5% · 202 tok · 59.3m</text>
+  <text x="466" y="366" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" font-weight="700" fill="#1e293b">DAPO+GSPO (0.28 + overlong)</text>
+  <rect x="466.0" y="374" width="159.1" height="20" rx="5" fill="#0f766e"/>
+  <text x="633.1" y="389" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" font-weight="700" fill="#0f766e">38.5% · 4-num 24%</text>
+  <text x="466" y="411" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" fill="#64748b">fmt 75.0% · 237 tok · 43.7m</text>
+</svg>

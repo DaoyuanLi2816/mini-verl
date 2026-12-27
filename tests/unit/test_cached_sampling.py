@@ -164,3 +164,36 @@ def test_recorded_behavior_logprob_uses_sampling_temperature() -> None:
     )
     expected = torch.log_softmax(logits / 2.0, dim=-1)[output.token_ids[0]]
     assert output.logprobs[0] == pytest.approx(float(expected))
+
+
+def test_cached_sampling_skips_per_step_decode_without_stop_sequences() -> None:
+    decode_calls = 0
+
+    def counting_decode(ids):  # type: ignore[no-untyped-def]
+        nonlocal decode_calls
+        decode_calls += 1
+        return ":".join(str(v) for v in ids)
+
+    def prefill(rows):  # type: ignore[no-untyped-def]
+        return torch.randn(len(rows), 16, generator=torch.Generator().manual_seed(7)), None
+
+    def decode_step(tokens, active, state):  # type: ignore[no-untyped-def]
+        del tokens, active
+        return torch.randn(3, 16, generator=torch.Generator().manual_seed(11)), state
+
+    outputs = run_cached_padded_generation(
+        prefill=prefill,
+        decode_step=decode_step,
+        prefix_token_ids=[[1], [2], [3]],
+        decode=counting_decode,
+        eos_token_id=99,
+        max_new_tokens=10,
+        stop_sequences=(),
+        temperature=0.8,
+        top_p=0.9,
+        generators=[torch.Generator().manual_seed(i) for i in range(3)],
+        record_logprobs=True,
+    )
+    assert len(outputs) == 3
+    # Only one final decode per sequence instead of 3 * 10 per-step decodes.
+    assert decode_calls == 3

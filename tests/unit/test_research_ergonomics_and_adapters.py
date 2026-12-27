@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
@@ -282,6 +283,14 @@ def test_countdown_environment_and_rlvr_verifiers() -> None:
             "countdown",
             f"<think>try</think><answer>{solution}</answer>",
             {"numbers": task.metadata["numbers"], "target": task.metadata["target"]},
+        )
+        == 1.0
+    )
+    assert (
+        countdown_compute_score(
+            "countdown",
+            f"<think>try</think><answer>{solution}</answer>",
+            json.dumps({"numbers": task.metadata["numbers"], "target": task.metadata["target"]}),
         )
         == 1.0
     )

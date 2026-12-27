@@ -8,6 +8,7 @@ unchanged to a multi-GPU ``verl`` cluster via ``custom_reward_function.path``.
 
 from __future__ import annotations
 
+import json
 import re
 from typing import Any
 
@@ -111,9 +112,15 @@ def countdown_compute_score(
     del data_source
     target: int | None = None
     numbers: list[int] | None = None
-    if isinstance(ground_truth, dict):
-        target = int(ground_truth["target"])
-        numbers = [int(x) for x in ground_truth["numbers"]]
+    parsed_gt = ground_truth
+    if isinstance(parsed_gt, str) and parsed_gt.lstrip().startswith("{"):
+        try:
+            parsed_gt = json.loads(parsed_gt)
+        except json.JSONDecodeError:
+            parsed_gt = ground_truth
+    if isinstance(parsed_gt, dict) and "target" in parsed_gt and "numbers" in parsed_gt:
+        target = int(parsed_gt["target"])
+        numbers = [int(x) for x in parsed_gt["numbers"]]
     elif isinstance(extra_info, dict) and "numbers" in extra_info:
         target = int(extra_info.get("target", ground_truth))
         numbers = [int(x) for x in extra_info["numbers"]]

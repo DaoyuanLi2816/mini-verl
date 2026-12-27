@@ -49,6 +49,7 @@ nav:
   - Single-GPU verl RL: verl-rl-runtime.md
   - verl v0.10 & modern RL (DAPO/GSPO/CISPO): v010-algorithms.md
   - L4 RLVR & multi-arch benchmarks: rlvr-benchmark.md
+  - Countdown RLVR 3-arm scaling study: rlvr-scaling-study.md
   - Custom interactions & tracking: custom-interactions.md
   - Ecosystem & Colab notebooks: ecosystem.md
   - Compatibility profiles: profiles/index.md

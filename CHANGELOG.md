@@ -6,6 +6,13 @@ All notable changes to miniVERL are recorded here. The format follows
 
 ## [Unreleased]
 
+- **Vectorized GPU batched sampling (~4.95x faster `hf_cached` RL rollouts)**:
+  - Refactor `miniverl.models.sampling.run_cached_padded_generation` and `sample_from_logits` to perform batched GPU top-k/top-p filtering, log-prob gathering, and inverse-CDF sampling using per-row CPU `torch.Generator` draws (preserving exact batch-partition invariance and CPU/GPU seed determinism) while skipping per-step `tokenizer.decode()` when `stop_sequences` is empty. Measured **274.5 -> 1,224–1,359 tok/s** (`94.7 -> 19.9 s/cycle`) on 64-trajectory `Qwen2.5-3B-Instruct` RLVR rollouts.
+- **RLVR reward metadata forwarding & JSON ground-truth support**:
+  - Fix `OPDTrainer._score_task_rewards` (`src/miniverl/training/trainer.py`) to forward non-empty `extra_info` to `RewardRequest` even when `raw_prompt` is absent, and support JSON-encoded `{"target", "numbers"}` strings in `countdown_compute_score`.
+- **120-update single-GPU Countdown RLVR 3-arm scaling study**:
+  - Archive `benchmarks/rlvr-scaling-v1/blackwell-countdown-rlvr-v1.json`, reproducible runner `scripts/run_rlvr_a100_scaling_study.py`, responsive desktop/mobile learning-curve SVGs (`docs/rlvr-scaling-curves*.svg`), and documentation (`docs/rlvr-scaling-study.md`) comparing GRPO (`15.0% -> 33.5%`, `42.5%` peak), Dr.GRPO (`15.0% -> 34.5%`, `87.5%` format), and DAPO+GSPO (`15.0% -> 38.5%`, `+23.5 pp`, 4-number `2.0% -> 24.0%`, fastest at `43.7 min`, `11.19 GiB` peak VRAM) plus verified `export-merged` (`top1_agreement=1.000`) and 8-GPU `verl v0.10.0` `scale-out`.
+
 ## [0.18.0] - 2026-12-24
 
 ### Fast single-GPU RL, verl v0.10.0 alignment, research ergonomics & scale-out
