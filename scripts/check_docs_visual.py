@@ -51,8 +51,10 @@ PAGES = (
     "/recoverybench/recoverybench-v1/",
     "/verl-bridge/",
     "/rlvr-benchmark/",
-    "/rlvr-scaling-study/",
 )
+#: Development-line pages checked whenever built into the target site (omitted
+#: on older tag-pinned stable overlays that predate the page).
+OPTIONAL_DEV_PAGES = ("/rlvr-scaling-study/",)
 
 #: Minimum rendered font size for visible chart text, in real CSS pixels.
 MIN_FONT_PX_NARROW = 11.0
@@ -474,7 +476,12 @@ def check(site: Path, screenshots: Path) -> None:
                     reduced_motion="reduce",
                 )
                 page = context.new_page()
-                for route in PAGES:
+                routes = list(PAGES) + [
+                    route
+                    for route in OPTIONAL_DEV_PAGES
+                    if (site / route.strip("/") / "index.html").is_file()
+                ]
+                for route in routes:
                     page.goto(f"{base_url}{route}", wait_until="networkidle")
                     for image in _assert_page(page, route=route, width=width):
                         key = (image["src"], width)
