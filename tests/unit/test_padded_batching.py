@@ -71,6 +71,63 @@ def test_physical_update_token_limit_rejects_one_oversized_trajectory() -> None:
         deterministic_padded_token_batches([4, 20], batch_size=2, max_padded_tokens=16)
 
 
+def test_unsorted_physical_update_batches_do_not_exceed_padded_token_limit() -> None:
+    from miniverl.training.batching import deterministic_padded_token_batches
+
+    # A long trajectory leads the batch, so the padded footprint is set by it even
+    # though the trajectories that follow are short.
+    lengths = [1024, 64, 64, 64]
+    batches = deterministic_padded_token_batches(
+        lengths,
+        batch_size=4,
+        max_padded_tokens=2048,
+        sort_by_length=False,
+    )
+
+    assert batches == ((0, 1), (2, 3))
+
+
+def test_unsorted_physical_update_batches_keep_input_order_and_cover_every_trajectory() -> None:
+    from miniverl.training.batching import deterministic_padded_token_batches
+
+    lengths = [8, 2, 10, 5, 2, 9, 3]
+    batches = deterministic_padded_token_batches(
+        lengths,
+        batch_size=4,
+        max_padded_tokens=18,
+        sort_by_length=False,
+    )
+
+    assert batches == ((0, 1), (2,), (3, 4), (5, 6))
+    assert sorted(index for batch in batches for index in batch) == list(range(len(lengths)))
+    assert (
+        deterministic_padded_token_batches(
+            lengths, batch_size=4, max_padded_tokens=18, sort_by_length=False
+        )
+        == batches
+    )
+
+
+def test_physical_update_batches_respect_padded_token_limit_across_lengths() -> None:
+    from miniverl.training.batching import deterministic_padded_token_batches
+
+    lengths = [12, 1, 7, 7, 3, 12, 2, 1, 9, 4]
+    for max_padded_tokens in (14, 24, 40, 100):
+        for batch_size in (2, 3, 5, len(lengths)):
+            batches = deterministic_padded_token_batches(
+                lengths,
+                batch_size=batch_size,
+                max_padded_tokens=max_padded_tokens,
+                sort_by_length=False,
+            )
+
+            assert [index for batch in batches for index in batch] == list(range(len(lengths)))
+            for batch in batches:
+                assert len(batch) <= batch_size
+                footprint = max(lengths[index] for index in batch) * len(batch)
+                assert footprint <= max_padded_tokens
+
+
 def test_toy_padded_hidden_states_match_sequential_for_variable_lengths() -> None:
     from miniverl.models.tokenizers import ToyTokenizer
     from miniverl.models.toy import ToyBackend
