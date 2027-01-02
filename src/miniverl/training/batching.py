@@ -211,6 +211,7 @@ def deterministic_padded_token_batches(
     )
     batches: list[tuple[int, ...]] = []
     pending: list[int] = []
+    longest_pending = 0
     for index in order:
         length = int(lengths[index])
         if max_padded_tokens is not None and length > max_padded_tokens:
@@ -220,13 +221,18 @@ def deterministic_padded_token_batches(
             )
         candidate_size = len(pending) + 1
         exceeds_count = candidate_size > batch_size
+        # Padding is to the longest trajectory in the batch, which is only the current
+        # one when lengths arrive sorted.
         exceeds_tokens = (
-            max_padded_tokens is not None and length * candidate_size > max_padded_tokens
+            max_padded_tokens is not None
+            and max(longest_pending, length) * candidate_size > max_padded_tokens
         )
         if pending and (exceeds_count or exceeds_tokens):
             batches.append(tuple(pending))
             pending = []
+            longest_pending = 0
         pending.append(index)
+        longest_pending = max(longest_pending, length)
     if pending:
         batches.append(tuple(pending))
     return tuple(batches)
